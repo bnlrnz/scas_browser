@@ -1,12 +1,12 @@
-import re
 import logging
-import markdown
-from threading import Thread
+import re
 import sqlite3
-from os import walk, path
-from flask import g, Flask, render_template
-from thefuzz import fuzz, process
 from dataclasses import dataclass
+from os import path, walk
+from threading import Thread
+
+import markdown
+from flask import Flask, g, render_template
 
 logging.basicConfig(filename='/tmp/scas_browser.log', level=logging.INFO, format='%(asctime)s %(message)s')
 
