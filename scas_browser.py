@@ -23,6 +23,7 @@ class SCAS_Test:
     test_id: str
     section_nr: str
     section_title: str
+    threat_refs: str
     test_name: str
     req_name: str
     req_ref: str
@@ -69,9 +70,14 @@ def scas_tests(doc_num, doc_id):
             as_list = list(row)
             for idx, item in enumerate(as_list):
                 # we convert to html here
-                if idx in [0,1,2,3]:
+                if idx in [0,1,2,4]:
                     continue
-                as_list[idx] = markdown.markdown(item)
+                html = markdown.markdown(item)
+                p = re.compile(r"(?P<major>\d{2}).(?P<minor>\d{3})")
+                html = p.sub(
+                    r"<a target='_blank' href='http://10.31.3.1:5000?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>",\
+                    html)
+                as_list[idx] = html
             
             test = SCAS_Test(*tuple(as_list)[0:-1])
 
