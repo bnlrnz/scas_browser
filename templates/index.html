@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+    <ul>
+    {% for doc in docs %}
+        <a href="{{ url_for('doc', doc_num=doc.doc_number) }}"><p class="button">{{ doc.nf_name }}: {{ doc.doc_number }}</p></a>
+    {% endfor %}
+    </ul>
+
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% autoescape false %}
+{% for test in tests %}
+<div class="test_case" id="{{test.section_nr}}">
+    <p>
+    <table>
+        <tr>
+            <td><h3>{{ test.section_nr }} {{ test.section_title }}</h3></td>
+            <td style="text-align:right;"> <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}">{{doc.nf_name}}</a> - {{doc.version}}</td>
+        </tr>
+        <tr>
+            <td colspan="2" style="text-align: center;">
+                {% for key, docs_chunk in test.same_version_docs.items()%}
+                    {% if key != 0 %} <span>&rarr;</span> {% endif %}
+                    {% for scas_doc in docs_chunk %}
+                        {% if scas_doc != doc.doc_id %}
+                            <a target="_blank" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id) }}#{{test.section_nr}}"><span class="button">&nbsp{{ scas_doc }}</span></a>
+                        {% else %}
+                            <span class="current_version" style="background-color: aquamarine;">&nbsp{{ scas_doc }}</span>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </td>
+        </tr>
+    </table>
+    <table>
+        <tr>
+            <td><b>Test Name</b></td>
+            <td>{{ test.test_name }}</td>
+        </tr>
+        <tr>
+            <td><b> Requirement Name </b></td>
+            <td>{{ test.req_name }}</td>
+        </tr>
+        <tr>
+            <td><b> Requirement Reference </b></td>
+            <td>{{ test.req_ref }}</td>
+        </tr>
+        <tr>
+            <td><b> Requirement Description </b></td>
+            <td>{{ test.req_desc }}</td>
+        </tr>
+        <tr>
+            <td><b> Test Purpose </b></td>
+            <td>{{ test.purpose }}</td>
+        </tr>
+        <tr>
+            <td><b> Pre-Conditions </b></td>
+            <td>{{ test.pre_conditions }}</td>
+        </tr>
+        <tr>
+            <td><b> Execution Steps </b></td>
+            <td>{{ test.exec_steps }}</td>
+        </tr>
+        <tr>
+            <td><b> Expected Results </b></td>
+            <td>{{ test.exp_results }}</td>
+        </tr>
+        <tr>
+            <td><b> Expected Format of Evidence </b></td>
+            <td>{{ test.evidence_for }}</td>
+        </tr>
+        <tr><td colspan="2" style="text-align: right;">{{test.test_id}}</td></tr>
+    </table>
+    </p>
+</div>
+{% endfor %}
+{% endautoescape %}
+{% endblock %}

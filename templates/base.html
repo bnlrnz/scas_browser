@@ -1,0 +1,63 @@
+<html>
+    <head>
+        <title>SCAS Browser</title>
+    </head>
+
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        tr {
+            border-bottom: 1px solid #ccc;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 0.5em;
+        }
+
+        .test_case {
+            outline: 2px dotted darkcyan;
+            padding-left: 0.5em;
+            padding-right: 0.5em;
+        }
+
+        h3 {
+            padding-top: 1em;
+        }
+        .current_version {
+            background-color: aquamarine;
+            border-radius: 5px;
+            padding: 0.2em;
+        }
+        .button {
+            background-color: rgb(210, 238, 255);
+            border-radius: 5px;
+            padding: 0.2em;
+        }
+        .button:hover {
+            background-color: lightsteelblue;
+            border-radius: 25px;
+            padding: 0.2em;
+            text-decoration: underline;
+        }
+        a,u {
+            text-decoration: none;
+        }
+        p {
+            width: fit-content;
+        }
+    </style>
+
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.svg') }}">
+
+    <body>
+        <div id="container">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </body>
+</html>

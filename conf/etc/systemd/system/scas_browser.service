@@ -1,0 +1,12 @@
+[Unit]
+Description=scas_browser.service - A Flask application run with Gunicorn.
+After=network.target
+ 
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/scas_browser/
+ExecStart=/usr/bin/gunicorn --workers 3 --bind unix:/var/www/scas_browser/scas_browser.sock wsgi:app
+ 
+[Install]
+WantedBy=multi-user.target

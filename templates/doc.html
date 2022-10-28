@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <a class="button" href="{{ url_for('index')}}">All Documents</a>
+    <ul>
+    {% for doc in docs %}
+        <a href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id) }}"><p class="button">{{ doc.nf_name }}: {{ doc.doc_number }}-{{ doc.version}}</p></a>
+    {% endfor %}
+    </ul>
+
+{% endblock %}
