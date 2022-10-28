@@ -8,7 +8,7 @@
     <table>
         <tr>
             <td><h3>{{ test.section_nr }} {{ test.section_title }}</h3></td>
-            <td style="text-align:right;"> <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}">{{doc.nf_name}}</a> - {{doc.version}}</td>
+            <td style="text-align:right;"><a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}">{{doc.nf_name}}</a><a target="_blank" href="http://10.31.3.1:5000?search_input={{doc.doc_number}}"> <i class="fa fa-file"></i></a> - {{doc.version}}</td>
         </tr>
         <tr>
             <td colspan="2" style="text-align: center;">
