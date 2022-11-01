@@ -7,10 +7,12 @@ import pathlib
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
 
 def main(args):
-    subprocess.call(f"{args.downloader_path}/spec_downloader.py -l scas_list.txt --latest")
-    subprocess.call(f"{args.processor_path}/zip2database.py -f {args.downloader_path}")
-    subprocess.call(f"cp {args.processor_path}/scas.db {SCRIPT_PATH}/")
-    subprocess.call(f"cp {args.processor_path}/udpate.log {SCRIPT_PATH}/")
+    dl_path = pathlib.Path(args.downloader_path)
+    proc_path = pathlib.Path(args.processor_path)
+    subprocess.call(f"{(dl_path / 'spec_downloader.py').resolve()} -l scas_list.txt --latest".split())
+    subprocess.call(f"{(proc_path / 'zip2database.py').resolve()} -f {dl_path.resolve()}".split())
+    subprocess.call(f"cp {(proc_path / 'scas.db').resolve()} {SCRIPT_PATH}".split())
+    subprocess.call(f"cp {(proc_path / 'update.log').resolve()} {SCRIPT_PATH}".split())
     
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
