@@ -2,10 +2,11 @@
 
 {% block content %}
 
+<div class="container_list">
     <ul>
     {% for doc in docs %}
-        <a href="{{ url_for('doc', doc_num=doc.doc_number) }}"><p class="button">{{ doc.nf_name }}: {{ doc.doc_number }}</p></a>
+        <a href="{{ url_for('doc', doc_num=doc.doc_number) }}"><p class="button"><i class="fa fa-file"></i>&nbsp&nbsp{{ doc.nf_name }}: {{ doc.doc_number }}</p></a>
     {% endfor %}
     </ul>
-
+</div>
 {% endblock %}
