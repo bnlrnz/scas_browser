@@ -4,11 +4,13 @@ import sqlite3
 from dataclasses import dataclass
 from os import path, walk
 from threading import Thread
+import pathlib
 
 import markdown
 from flask import Flask, g, render_template
 
-logging.basicConfig(filename='/tmp/scas_browser.log', level=logging.INFO, format='%(asctime)s %(message)s')
+SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
+logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log', level=logging.INFO, format='%(asctime)s %(message)s')
 
 @dataclass
 class SCAS_Document:
