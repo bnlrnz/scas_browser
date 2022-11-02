@@ -1,74 +1,79 @@
 <html>
-    <head>
-        <title>SCAS Browser</title>
-    </head>
 
-    <style>
-        table {
-            border-collapse: collapse;
-            width: 100%;
-        }
+<head>
+    <title>SCAS Browser</title>
+</head>
 
-        tr {
-            border-bottom: 1px solid #ccc;
-        }
+<style>
+    table {
+        border-collapse: collapse;
+        width: 100%;
+    }
 
-        th,
-        td {
-            text-align: left;
-            padding: 0.5em;
-        }
+    tr {
+        border-bottom: 1px solid #ccc;
+    }
 
-        .test_case {
-            outline: 2px dotted darkcyan;
-            padding-left: 0.5em;
-            padding-right: 0.5em;
-        }
+    th,
+    td {
+        text-align: left;
+        padding: 0.5em;
+    }
 
-        h3 {
-            padding-top: 1em;
-        }
+    .test_case {
+        outline: 2px dotted darkcyan;
+        padding-left: 0.5em;
+        padding-right: 0.5em;
+    }
 
-        .current_version {
-            background-color: aquamarine;
-            border-radius: 5px;
-            padding: 0.2em;
-        }
-        .button {
-            background-color: rgb(210, 238, 255);
-            border-radius: 5px;
-            padding: 0.2em;
-        }
-        .button:hover {
-            background-color: lightsteelblue;
-            border-radius: 25px;
-            padding: 0.2em;
-            text-decoration: underline;
-        }
+    h3 {
+        padding-top: 1em;
+    }
 
-        a,u {
-            text-decoration: none;
-        }
+    .current_version {
+        background-color: aquamarine;
+        border-radius: 5px;
+        padding: 0.2em;
+    }
 
-        p {
-            width: fit-content;
-        }
+    .button {
+        background-color: rgb(210, 238, 255);
+        border-radius: 5px;
+        padding: 0.2em;
+    }
 
-        .container_list {
-            justify-content: center;
-            align-items: center;
-            width: 100%;
-            display: flex;
-        }
+    .button:hover {
+        background-color: lightsteelblue;
+        border-radius: 25px;
+        padding: 0.2em;
+        text-decoration: underline;
+    }
 
-    </style>
+    a,
+    u {
+        text-decoration: none;
+    }
 
-    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.svg') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <body>
-        <div class="container">
-            {% block content %}
-            {% endblock %}
-        </div>
-    </body>
+    p {
+        width: fit-content;
+    }
+
+    .container_list {
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        display: flex;
+    }
+</style>
+
+<link rel="shortcut icon" href="{{ url_for('static', filename='favicon.svg') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+<body>
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+</body>
+
 </html>
