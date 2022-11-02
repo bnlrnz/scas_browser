@@ -9,10 +9,8 @@ SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
 def main(args):
     dl_path = pathlib.Path(args.downloader_path)
     proc_path = pathlib.Path(args.processor_path)
-    subprocess.call(f"cd {dl_path.resolve()}", shell=True)
-    subprocess.call(f"{(dl_path / 'spec_downloader.py').resolve()} -l {(dl_path / 'scas_list.txt').resolve()} --latest".split())
-    subprocess.call(f"cd {proc_path.resolve()}", shell=True)
-    subprocess.call(f"{(proc_path / 'zip2database.py').resolve()} -f {dl_path.resolve()}".split())
+    subprocess.call(f"{(dl_path / 'spec_downloader.py').resolve()} -l {(dl_path / 'scas_list.txt').resolve()} --latest".split(), cwd=dl_path.resolve())
+    subprocess.call(f"{(proc_path / 'zip2database.py').resolve()} -f {dl_path.resolve()}".split(), cwd=proc_path.resolve())
     subprocess.call(f"cp {(proc_path / 'scas.db').resolve()} {SCRIPT_PATH}", shell=True)
     subprocess.call(f"cp {(proc_path / 'update.log').resolve()} {SCRIPT_PATH}", shell=True)
     
