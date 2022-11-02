@@ -50,10 +50,13 @@ app = create_app()
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
-    docs = []
+    docs = {}
     with get_db() as con:
-        for row in con.execute("SELECT * FROM doc GROUP BY doc_number ORDER BY doc_id"):
-            docs.append(SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}"))
+        for row in con.execute("SELECT * FROM doc ORDER BY doc_id"):
+            doc = SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}")
+            if doc.doc_number not in docs:
+                docs[doc.doc_number] = []
+            docs[doc.doc_number].append(doc)
     return render_template('index.html', docs=docs)
 
 @app.route('/<doc_num>')
