@@ -40,6 +40,7 @@
         background-color: rgb(210, 238, 255);
         border-radius: 5px;
         padding: 0.2em;
+        margin-top: 0.5em;
     }
 
     .button:hover {
@@ -47,6 +48,12 @@
         border-radius: 25px;
         padding: 0.2em;
         text-decoration: underline;
+    }
+
+    ul.no-bullets {
+        list-style-type: none;
+        margin: 0;
+        padding: 0;
     }
 
     a,
@@ -57,12 +64,67 @@
     p {
         width: fit-content;
     }
-
+    
     .container_list {
         justify-content: center;
         align-items: center;
         width: 100%;
         display: flex;
+    }
+
+    /* Dropdown Button */
+    .dropdown_button {
+        background-color: rgb(210, 238, 255);
+        border-radius: 5px;
+        padding: 0.2em;
+        margin-top: 0.5em;
+    }
+
+    /* The container <div> - needed to position the dropdown content */
+    .dropdown {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: baseline;
+        width: 100%;
+    }
+
+    /* Dropdown Content (Hidden by Default) */
+    .dropdown_content {
+        display: none;
+        position: absolute;
+        width: 100%;
+        max-height: max-content;
+        left: 100%;
+        z-index: 1;
+        border-radius: 5px;
+        overflow: auto;
+    }
+
+    /* Links inside the dropdown */
+    .dropdown_content a {
+        color: black;
+        text-decoration: none;
+        display: block;
+    }
+
+    /* Change color of dropdown links on hover */
+    .dropdown_content a:hover {
+        background-color: #ddd;
+    }
+
+    /* Show the dropdown menu on hover */
+    .dropdown:hover .dropdown_content {
+        display: block;
+        float: right;
+    }
+
+    /* Change the background color of the dropdown button when the dropdown content is shown */
+    .dropdown:hover .dropdown_button {
+        background-color: lightsteelblue;
+        border-radius: 25px;
+        padding: 0.2em;
+        text-decoration: underline;
     }
 </style>
 

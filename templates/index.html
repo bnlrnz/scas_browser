@@ -1,11 +1,19 @@
 {% extends 'base.html' %}
 
 {% block content %}
-
 <div class="container_list">
-    <ul>
-    {% for doc in docs %}
-        <a href="{{ url_for('doc', doc_num=doc.doc_number) }}"><p class="button"><i class="fa fa-file"></i>&nbsp&nbsp{{ doc.nf_name }}: {{ doc.doc_number }}</p></a>
+    <ul class="no-bullets">
+    {% for doc_class, doc_list in docs.items() %}
+        <li>
+        <div class="dropdown">
+                <a href="{{ url_for('doc', doc_num=doc_class) }}" class="dropdown_button"><i class="fa fa-file"></i>&nbsp&nbsp{{ docs[doc_class][0].nf_name }}: {{ doc_class }}</a>
+            <div class="dropdown_content">
+                {% for doc in doc_list %}
+                    <a href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id) }}" class="button"><i class="fa fa-file"></i>&nbsp&nbsp{{ doc.nf_name }}: {{ doc.version}}</a>
+                {% endfor %}
+            </div>
+        </div>
+        </li>
     {% endfor %}
     </ul>
 </div>

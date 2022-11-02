@@ -2,7 +2,9 @@
 
 {% block content %}
 <div class="container_list">
-    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-list"></i> All Documents</a>
+    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a>
+</div>
+<div class="container_list">
     <ul>
     {% for doc in docs %}
         <a href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id) }}"><p class="button"><i class="fa fa-file"></i>&nbsp&nbsp{{ doc.nf_name }}: {{ doc.doc_number }}-{{ doc.version}}</p></a>
