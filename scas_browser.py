@@ -52,7 +52,7 @@ app = create_app()
 def index():
     docs = []
     with get_db() as con:
-        for row in con.execute("SELECT * FROM doc GROUP BY doc_number ORDER BY doc_number"):
+        for row in con.execute("SELECT * FROM doc GROUP BY doc_number ORDER BY doc_id"):
             docs.append(SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}"))
     return render_template('index.html', docs=docs)
 
