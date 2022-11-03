@@ -1,11 +1,4 @@
-{% extends 'base.html' %}
-
-{% block content %}
-<div class="container_list">
-    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a>
-</div>
 {% autoescape false %}
-{% for test in tests %}
 <div class="test_case" id="{{test.section_nr}}">
     <p>
     <table>
@@ -73,6 +66,4 @@
     </table>
     </p>
 </div>
-{% endfor %}
 {% endautoescape %}
-{% endblock %}

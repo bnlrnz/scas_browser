@@ -115,7 +115,7 @@ def scas_tests(doc_num, doc_id):
         row = con.execute("SELECT * FROM doc WHERE doc_id=?", (doc_id,)).fetchone()
         doc = SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}")
 
-    return render_template("test.html", tests=tests, doc=doc)
+    return render_template("tests.html", tests=tests, doc=doc)
 
 @app.route('/favicon.svg')
 def favicon():
