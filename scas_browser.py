@@ -5,12 +5,15 @@ from dataclasses import dataclass
 from os import path, walk
 from threading import Thread
 import pathlib
+import difflib
 
 import markdown
 from flask import Flask, g, render_template
 
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
-logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log', level=logging.INFO, format='%(asctime)s %(message)s')
+logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log',
+                    level=logging.INFO, format='%(asctime)s %(message)s')
+
 
 @dataclass
 class SCAS_Document:
@@ -19,6 +22,7 @@ class SCAS_Document:
     nf_name: str
     release: int
     version: str
+
 
 @dataclass
 class SCAS_Test:
@@ -37,97 +41,183 @@ class SCAS_Test:
     evidence_for: str
     same_version_docs = {}
 
+    def empty():
+        return SCAS_Test("", "", "", "", "", "", "", "", "", "", "", "", "")
+
 def get_db():
     db = getattr(g, '_database', None)
     if db is None:
         db = g._database = sqlite3.connect("scas.db")
     return db
 
+
 def create_app():
     return Flask(__name__)
 
+
 app = create_app()
+
+
+def tests_from_docid(doc_num, doc_id):
+    tests = []
+    with get_db() as con:
+            for row in con.execute("SELECT * FROM test INNER JOIN test_to_doc USING(test_id) WHERE doc_id==? ORDER BY section_nr", (doc_id,)):
+                as_list = list(row)
+                for idx, item in enumerate(as_list):
+                    # we convert to html here
+                    if idx in [0, 1, 2, 4]:
+                        continue
+                    html = markdown.markdown(item)
+                    p = re.compile(r"(?P<major>\d{2}).(?P<minor>\d{3})")
+                    html = p.sub(
+                        r"<a target='_blank' href='http://10.31.3.1:5000?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>",
+                        html)
+                    as_list[idx] = html
+
+                test = SCAS_Test(*tuple(as_list)[0:-1])
+
+                all_versions = []
+                for diff_test_doc_id in con.execute("SELECT test_to_doc.doc_id, test_to_doc.test_id FROM doc, test INNER JOIN test_to_doc USING(test_id) WHERE test_to_doc.doc_id LIKE ? AND (test.section_title=? OR test.test_name=? AND test.test_name != '') GROUP BY test_to_doc.doc_id ORDER BY test_to_doc.doc_id", (doc_num+"%", test.section_title, test.test_name, )):
+                    all_versions.append(diff_test_doc_id)
+
+                (current_doc_id, current_test_id) = all_versions[0]
+
+                test.same_version_docs = {}
+
+                test.same_version_docs[0] = [current_doc_id]
+
+                same_version_id = 0
+                for version in all_versions[1:]:
+                    (inner_doc_id, test_id) = version
+
+                    if test_id == current_test_id:
+                        test.same_version_docs[same_version_id].append(
+                            inner_doc_id)
+                    else:
+                        same_version_id += 1
+                        current_test_id = test_id
+                        if same_version_id not in test.same_version_docs:
+                            test.same_version_docs[same_version_id] = []
+                        test.same_version_docs[same_version_id].append(
+                            inner_doc_id)
+
+                tests.append(test)
+    return tests
+
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
     docs = {}
     with get_db() as con:
         for row in con.execute("SELECT * FROM doc ORDER BY doc_id"):
-            doc = SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}")
+            doc = SCAS_Document(row[0], row[1], row[2],
+                                row[3], f"{row[3]}.{row[4]}.{row[5]}")
             if doc.doc_number not in docs:
                 docs[doc.doc_number] = []
             docs[doc.doc_number].append(doc)
     return render_template('index.html', docs=docs)
+
 
 @app.route('/<doc_num>')
 def doc(doc_num):
     docs = []
     with get_db() as con:
         for row in con.execute("SELECT * FROM doc WHERE doc_number=? ORDER BY doc_id", (doc_num,)):
-            docs.append(SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}"))
+            docs.append(SCAS_Document(
+                row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}"))
     return render_template('doc.html', docs=docs)
+
+
+@app.route('/<doc_num>/<doc_id1>/<doc_id2>')
+def scas_tests_compare(doc_num, doc_id1, doc_id2):
+    test_pairs = []
+    tests1 = tests_from_docid(doc_num, doc_id1)
+    tests2 = tests_from_docid(doc_num, doc_id2)
+
+    with get_db() as con:
+        row = con.execute("SELECT * FROM doc WHERE doc_id=?",
+                          (doc_id1,)).fetchone()
+        doc1 = SCAS_Document(row[0], row[1], row[2],
+                            row[3], f"{row[3]}.{row[4]}.{row[5]}")
+        row = con.execute("SELECT * FROM doc WHERE doc_id=?",
+                          (doc_id2,)).fetchone()
+        doc2 = SCAS_Document(row[0], row[1], row[2],
+                            row[3], f"{row[3]}.{row[4]}.{row[5]}")
+
+    # found all test in doc1 that match tests in doc2
+    for test1 in tests1:
+        matching_test = None
+        for test2 in tests2:
+            if test1.test_name == test2.test_name or \
+                test1.section_title == test2.section_title or \
+                test1.section_nr == test2.section_nr:
+
+                matching_test = test2
+        if matching_test:
+            if test1.test_id != matching_test.test_id:
+                if test1.threat_refs != matching_test.threat_refs:
+                    matching_test.threat_refs = "<div class='diff'>" + matching_test.threat_refs + "</div>"
+                if test1.test_name != matching_test.test_name:
+                    matching_test.test_name = "<div class='diff'>" + matching_test.test_name + "</div>"
+                if test1.req_name != matching_test.req_name:
+                    matching_test.req_name = "<div class='diff'>" + matching_test.req_name + "</div>"
+                if test1.req_ref != matching_test.req_ref:
+                    matching_test.req_ref = "<div class='diff'>" + matching_test.req_ref + "</div>"
+                if test1.req_desc != matching_test.req_desc:
+                    matching_test.req_desc = "<div class='diff'>" + matching_test.req_desc + "</div>"
+                if test1.purpose != matching_test.purpose:
+                    matching_test.purpose = "<div class='diff'>" + matching_test.purpose + "</div>"
+                if test1.pre_conditions != matching_test.pre_conditions:
+                    matching_test.pre_conditions = "<div class='diff'>" + matching_test.pre_conditions + "</div>"
+                if test1.exec_steps != matching_test.exec_steps:
+                    matching_test.exec_steps = "<div class='diff'>" + matching_test.exec_steps + "</div>"
+                if test1.exp_results != matching_test.exp_results:
+                    matching_test.exp_results = "<div class='diff'>" + matching_test.exp_results + "</div>"
+                if test1.evidence_for != matching_test.evidence_for:
+                    matching_test.evidence_for = "<div class='diff'>" + matching_test.evidence_for + "</div>"
+            test_pairs.append((test1, matching_test))
+        else:
+            test_pairs.append((test1, SCAS_Test.empty()))
+
+    # here we collect all tests that are only present in doc2
+    for test2 in tests2:
+        matching_test=None
+        for test_pair in test_pairs:
+            if test2.test_name == test_pair[1].test_name or \
+                test2.section_title == test_pair[1].section_title or \
+                test2.section_nr == test_pair[1].section_nr:
+
+                matching_test=test_pair[1]
+
+        if not matching_test:
+            test_pairs.append((SCAS_Test.empty(), test2))
+
+
+    return render_template("tests_compare.html", test_pairs=test_pairs, doc1=doc1, doc2=doc2)
 
 @app.route('/<doc_num>/<doc_id>')
 def scas_tests(doc_num, doc_id):
-    tests = []
+    tests=tests_from_docid(doc_num, doc_id)
+
     with get_db() as con:
-        for row in con.execute("SELECT * FROM test INNER JOIN test_to_doc USING(test_id) WHERE doc_id==? ORDER BY section_nr", (doc_id,)):
-            as_list = list(row)
-            for idx, item in enumerate(as_list):
-                # we convert to html here
-                if idx in [0,1,2,4]:
-                    continue
-                html = markdown.markdown(item)
-                p = re.compile(r"(?P<major>\d{2}).(?P<minor>\d{3})")
-                html = p.sub(
-                    r"<a target='_blank' href='http://10.31.3.1:5000?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>",\
-                    html)
-                as_list[idx] = html
-            
-            test = SCAS_Test(*tuple(as_list)[0:-1])
-
-            all_versions = []
-            for diff_test_doc_id in con.execute("SELECT test_to_doc.doc_id, test_to_doc.test_id FROM doc, test INNER JOIN test_to_doc USING(test_id) WHERE test_to_doc.doc_id LIKE ? AND (test.section_title=? OR test.test_name=? AND test.test_name != '') GROUP BY test_to_doc.doc_id ORDER BY test_to_doc.doc_id", (doc_num+"%", test.section_title, test.test_name, )):
-                all_versions.append(diff_test_doc_id)
-
-            (current_doc_id, current_test_id) = all_versions[0]
-
-            test.same_version_docs = {}
-
-            test.same_version_docs[0] = [current_doc_id]
-
-            same_version_id = 0
-            for version in all_versions[1:]:
-                (inner_doc_id, test_id) = version
-
-                if test_id == current_test_id:
-                    test.same_version_docs[same_version_id].append(inner_doc_id)
-                else:
-                    same_version_id += 1
-                    current_test_id = test_id
-                    if same_version_id not in test.same_version_docs:
-                        test.same_version_docs[same_version_id] = []
-                    test.same_version_docs[same_version_id].append(inner_doc_id)
-            
-            tests.append(test)
-    
-    with get_db() as con:
-        row = con.execute("SELECT * FROM doc WHERE doc_id=?", (doc_id,)).fetchone()
-        doc = SCAS_Document(row[0], row[1], row[2], row[3], f"{row[3]}.{row[4]}.{row[5]}")
+        row=con.execute("SELECT * FROM doc WHERE doc_id=?",
+                        (doc_id,)).fetchone()
+        doc=SCAS_Document(row[0], row[1], row[2], row[3],
+                          f"{row[3]}.{row[4]}.{row[5]}")
 
     return render_template("tests.html", tests=tests, doc=doc)
 
-@app.route('/favicon.svg')
+@ app.route('/favicon.svg')
 def favicon():
     return send_from_directory(os.path.join(app.root_path, 'static'),
                                'favicon.svg', mimetype='image/vnd.microsoft.icon')
 
-@app.teardown_appcontext
+@ app.teardown_appcontext
 def close_connection(exception):
-    db = getattr(g, '_database', None)
+    db=getattr(g, '_database', None)
     if db is not None:
         db.close()
 
 if __name__ == "__main__":
-    app.debug = True
+    app.debug=True
     app.run(host='0.0.0.0', port=5001)

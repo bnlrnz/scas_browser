@@ -14,33 +14,64 @@
         border-bottom: 1px solid #ccc;
     }
 
-    th,
-    td {
+    th,td {
         text-align: left;
         padding: 0.5em;
+    }
+
+    .container_nav {
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        margin-bottom: 0.5em;
+    }
+
+    .container_list {
+        justify-content: center;
+        align-items: stretch;
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+    }
+
+    .container_list_vertical {
+        display: flex;
+        flex-direction: column;
     }
 
     .test_case {
         outline: 2px dotted darkcyan;
         padding-left: 0.5em;
         padding-right: 0.5em;
+        margin: 0.5em;
+        flex: 1;
+    }
+    
+    .diff {
+        color: red;
     }
 
     h3 {
-        padding-top: 1em;
+        padding-top: 0.5em;
     }
 
     .current_version {
         background-color: aquamarine;
         border-radius: 5px;
         padding: 0.2em;
+        margin-top: 0.2em;
+        margin-bottom: 0.2em;
+        display: inline-block;
     }
 
     .button {
         background-color: rgb(210, 238, 255);
         border-radius: 5px;
         padding: 0.2em;
-        margin-top: 0.5em;
+        margin-top: 0.2em;
+        margin-bottom: 0.2em;
         display: inline-block;
     }
 
@@ -66,13 +97,6 @@
         width: fit-content;
     }
     
-    .container_list {
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        display: flex;
-    }
-
     /* Dropdown Button */
     .dropdown_button {
         background-color: rgb(210, 238, 255);
@@ -126,18 +150,6 @@
         border-radius: 25px;
         padding: 0.2em;
         text-decoration: underline;
-    }
-
-    #footer {
-        margin: 0.2em;
-        position: fixed;
-        bottom: 0;
-        right: 0%;
-        width: 25%;
-        text-align: center;
-        min-height: 4em;
-        border-radius: 25px;
-        background-color: aquamarine;
     }
 </style>
 

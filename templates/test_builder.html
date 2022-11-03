@@ -1,10 +1,10 @@
+{% macro build(test, doc) %}
 {% autoescape false %}
 <div class="test_case" id="{{test.section_nr}}">
-    <p>
     <table>
         <tr>
             <td><h3>{{ test.section_nr }} {{ test.section_title }}</h3></td>
-            <td style="text-align:right;"><a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a> &rarr; {{doc.version}} | <a class="button" target="_blank" href="http://10.31.3.1:5000?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td>
+            <td style="text-align:right;"><a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a> &rarr; <span class="current_version">{{doc.version}}</span></td>
         </tr>
         <tr>
             <td colspan="2" style="text-align: center;">
@@ -47,14 +47,6 @@
             <td>{{ test.purpose }}</td>
         </tr>
         <tr>
-            <td><b> Pre-Conditions </b></td>
-            <td>{{ test.pre_conditions }}</td>
-        </tr>
-        <tr>
-            <td><b> Execution Steps </b></td>
-            <td>{{ test.exec_steps }}</td>
-        </tr>
-        <tr>
             <td><b> Expected Results </b></td>
             <td>{{ test.exp_results }}</td>
         </tr>
@@ -62,8 +54,8 @@
             <td><b> Expected Format of Evidence </b></td>
             <td>{{ test.evidence_for }}</td>
         </tr>
-        <tr><td colspan="2" style="text-align: right;">{{test.test_id}}</td></tr>
+        <tr><td><a class="button" target="_blank" href="http://10.31.3.1:5000?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td><td colspan="2" style="text-align: right;">{{test.test_id}}</td></tr>
     </table>
-    </p>
 </div>
 {% endautoescape %}
+{% endmacro %}

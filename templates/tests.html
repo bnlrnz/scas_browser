@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
+{% import 'test_builder.html' as test_builder %}
 
 {% block content %}
-<div class="container_list">
+<div class="container_nav">
     <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a>
 </div>
+<div class="container_list_vertical">
 {% for test in tests %}
-    {% include 'test.html' %}
+    {{ test_builder.build(test, doc) }}
 {% endfor %}
-<div id="footer">
-
 </div>
 {% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% import 'test_builder.html' as test_builder %}
+
+{% block content %}
+<div class="container_nav">
+    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc1.doc_number) }}"><i class="fa fa-list"></i> {{doc1.nf_name}}</a>
+</div>
+<div class="container_list_vertical">
+{% for pair in test_pairs %}
+    <div class="container_list">
+            {{ test_builder.build(pair[0], doc=doc1) }}
+            {{ test_builder.build(pair[1], doc=doc2) }}
+    </div>
+{% endfor %}
+</div>
+{% endblock %}
