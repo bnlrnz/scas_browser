@@ -200,8 +200,12 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         if not matching_test:
             test_pairs.append((SCAS_Test.empty(), test2))
 
+    sorted_pairs = sorted(
+        test_pairs,
+        key=lambda t: t[1].section_nr
+    )
 
-    return render_template("tests_compare.html", test_pairs=test_pairs, doc1=doc1, doc2=doc2)
+    return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2)
 
 @app.route('/<doc_num>/<doc_id>')
 def scas_tests(doc_num, doc_id):
