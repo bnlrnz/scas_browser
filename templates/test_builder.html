@@ -6,6 +6,7 @@
             <td><h3>{{ test.section_nr }} {{ test.section_title }}</h3></td>
             <td style="text-align:right;"><a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a> &rarr; <span class="current_version">{{doc.version}}</span></td>
         </tr>
+        {% if test.test_id != "" %}
         <tr>
             <td colspan="2" style="text-align: center;">
                 {% for key, docs_chunk in test.same_version_docs.items()%}
@@ -21,42 +22,48 @@
                 {% endfor %}
             </td>
         </tr>
+        {% endif %}
     </table>
+    {% if test.test_id != "" %}
     <table>
         <tr>
-            <td><b>Test Name</b></td>
-            <td>{{ test.test_name }}</td>
+            <td class="td_first"><b>Test Name</b></td>
+            <td class="td_second">{{ test.test_name }}</td>
         </tr>
         <tr>
-            <td><b>Threat Reference</b></td>
-            <td>{{ test.threat_refs }}</td>
+            <td class="td_first"><b>Threat Reference</b></td>
+            <td class="td_second">{{ test.threat_refs }}</td>
         </tr>
         <tr>
-            <td><b> Requirement Name </b></td>
-            <td>{{ test.req_name }}</td>
+            <td class="td_first"><b> Requirement Name </b></td>
+            <td class="td_second">{{ test.req_name }}</td>
         </tr>
         <tr>
-            <td><b> Requirement Reference </b></td>
-            <td>{{ test.req_ref }}</td>
+            <td class="td_first"><b> Requirement Reference </b></td>
+            <td class="td_second">{{ test.req_ref }}</td>
         </tr>
         <tr>
-            <td><b> Requirement Description </b></td>
-            <td>{{ test.req_desc }}</td>
+            <td class="td_first"><b> Requirement Description </b></td>
+            <td class="td_second">{{ test.req_desc }}</td>
         </tr>
         <tr>
-            <td><b> Test Purpose </b></td>
-            <td>{{ test.purpose }}</td>
+            <td class="td_first"><b> Test Purpose </b></td>
+            <td class="td_second">{{ test.purpose }}</td>
         </tr>
         <tr>
-            <td><b> Expected Results </b></td>
-            <td>{{ test.exp_results }}</td>
+            <td class="td_first"><b> Expected Results </b></td>
+            <td class="td_second">{{ test.exp_results }}</td>
         </tr>
         <tr>
-            <td><b> Expected Format of Evidence </b></td>
-            <td>{{ test.evidence_for }}</td>
+            <td class="td_first"><b> Expected Format of Evidence </b></td>
+            <td class="td_second">{{ test.evidence_for }}</td>
         </tr>
-        <tr><td><a class="button" target="_blank" href="http://10.31.3.1:5000?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td><td colspan="2" style="text-align: right;">{{test.test_id}}</td></tr>
+        <tr>
+            <td><a class="button" target="_blank" href="http://10.31.3.1:5000?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td>
+            <td colspan="2" style="text-align: right;">{{test.test_id}}</td>
+        </tr>
     </table>
+    {% endif %}
 </div>
 {% endautoescape %}
 {% endmacro %}

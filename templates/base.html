@@ -6,6 +6,7 @@
 
 <style>
     table {
+        table-layout: fixed;
         border-collapse: collapse;
         width: 100%;
     }
@@ -15,8 +16,23 @@
     }
 
     th,td {
+        word-wrap: break-word;
         text-align: left;
         padding: 0.5em;
+    }
+
+    .td_first {
+        word-wrap: normal;
+        text-align: left;
+        padding: 0.5em;
+        width: 15%;
+    }
+
+    .td_second {
+        word-wrap: break-word;
+        text-align: left;
+        padding: 0.5em;
+        width:85%;
     }
 
     .container_nav {
