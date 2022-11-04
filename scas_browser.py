@@ -44,6 +44,12 @@ class SCAS_Test:
     def empty():
         return SCAS_Test("", "", "", "", "", "", "", "", "", "", "", "", "")
 
+    def same_test(self, otherTest):
+        if self.test_name is not None and self.test_name != "" and \
+            otherTest.test_name is not None and otherTest.test_name != "":
+            return self.test_name == otherTest.test_name
+        return self.section_nr == otherTest.section_nr or self.section_title == otherTest.section_title
+
 def get_db():
     db = getattr(g, '_database', None)
     if db is None:
@@ -155,23 +161,16 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
     tests2 = tests_from_docid(doc_num, doc_id2)
 
     with get_db() as con:
-        row = con.execute("SELECT * FROM doc WHERE doc_id=?",
-                          (doc_id1,)).fetchone()
-        doc1 = SCAS_Document(row[0], row[1], row[2],
-                            row[3], f"{row[3]}.{row[4]}.{row[5]}")
-        row = con.execute("SELECT * FROM doc WHERE doc_id=?",
-                          (doc_id2,)).fetchone()
-        doc2 = SCAS_Document(row[0], row[1], row[2],
-                            row[3], f"{row[3]}.{row[4]}.{row[5]}")
+        row = con.execute("SELECT * FROM doc WHERE doc_id=?",(doc_id1,)).fetchone()
+        doc1 = SCAS_Document(row[0], row[1], row[2],row[3], f"{row[3]}.{row[4]}.{row[5]}")
+        row = con.execute("SELECT * FROM doc WHERE doc_id=?",(doc_id2,)).fetchone()
+        doc2 = SCAS_Document(row[0], row[1], row[2],row[3], f"{row[3]}.{row[4]}.{row[5]}")
 
     # found all test in doc1 that match tests in doc2
     for test1 in tests1:
         matching_test = None
         for test2 in tests2:
-            if test1.test_name == test2.test_name or \
-                test1.section_title == test2.section_title or \
-                test1.section_nr == test2.section_nr:
-
+            if  test1.same_test(test2):
                 matching_test = test2
         if matching_test:
             if test1.test_id != matching_test.test_id:
@@ -195,10 +194,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
     for test2 in tests2:
         matching_test=None
         for test_pair in test_pairs:
-            if test2.test_name == test_pair[1].test_name or \
-                test2.section_title == test_pair[1].section_title or \
-                test2.section_nr == test_pair[1].section_nr:
-
+            if test2.same_test(test_pair[1]):
                 matching_test=test_pair[1]
 
         if not matching_test:
