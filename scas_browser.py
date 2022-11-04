@@ -57,6 +57,26 @@ def create_app():
 
 app = create_app()
 
+def get_diff(string1, string2):
+    # function from https://stackoverflow.com/questions/774316/python-difflib-highlighting-differences-inline
+    """Unify operations between two compared strings
+seqm is a difflib.SequenceMatcher instance whose a & b are strings"""
+    rd1 = re.split("\n", string1)
+    rd2 = re.split("\n", string2)
+    seqm = difflib.SequenceMatcher(None, rd1, rd2)
+    output = []
+    for opcode, a0, a1, b0, b1 in seqm.get_opcodes():
+        if opcode == 'equal':
+            output.append(seqm.b[b0:b1])
+        elif opcode == 'insert':
+            output.append(["<div class='diff-ins'><ins>"] + seqm.b[b0:b1] + ["</ins></div>"])
+        elif opcode == 'delete':
+            output.append(["<div class='diff-del'><del>"] + seqm.a[a0:a1] + ["</del></div>"])
+        elif opcode == 'replace':
+            output.append(["<div class='diff'>"] + seqm.b[b0:b1] + ["</div>"])
+        else:
+            raise RuntimeError( f"unexpected opcode unknown opcode {opcode}" )
+    return ' '.join([item for sublist in output for item in sublist])
 
 def tests_from_docid(doc_num, doc_id):
     tests = []
@@ -155,26 +175,18 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test = test2
         if matching_test:
             if test1.test_id != matching_test.test_id:
-                if test1.threat_refs != matching_test.threat_refs:
-                    matching_test.threat_refs = "<div class='diff'>" + matching_test.threat_refs + "</div>"
-                if test1.test_name != matching_test.test_name:
-                    matching_test.test_name = "<div class='diff'>" + matching_test.test_name + "</div>"
-                if test1.req_name != matching_test.req_name:
-                    matching_test.req_name = "<div class='diff'>" + matching_test.req_name + "</div>"
-                if test1.req_ref != matching_test.req_ref:
-                    matching_test.req_ref = "<div class='diff'>" + matching_test.req_ref + "</div>"
-                if test1.req_desc != matching_test.req_desc:
-                    matching_test.req_desc = "<div class='diff'>" + matching_test.req_desc + "</div>"
-                if test1.purpose != matching_test.purpose:
-                    matching_test.purpose = "<div class='diff'>" + matching_test.purpose + "</div>"
-                if test1.pre_conditions != matching_test.pre_conditions:
-                    matching_test.pre_conditions = "<div class='diff'>" + matching_test.pre_conditions + "</div>"
-                if test1.exec_steps != matching_test.exec_steps:
-                    matching_test.exec_steps = "<div class='diff'>" + matching_test.exec_steps + "</div>"
-                if test1.exp_results != matching_test.exp_results:
-                    matching_test.exp_results = "<div class='diff'>" + matching_test.exp_results + "</div>"
-                if test1.evidence_for != matching_test.evidence_for:
-                    matching_test.evidence_for = "<div class='diff'>" + matching_test.evidence_for + "</div>"
+                matching_test.section_nr = get_diff(test1.section_nr, matching_test.section_nr)
+                matching_test.section_title = get_diff(test1.section_title, matching_test.section_title)
+                matching_test.threat_refs = get_diff(test1.threat_refs, matching_test.threat_refs)
+                matching_test.test_name = get_diff(test1.test_name, matching_test.test_name)
+                matching_test.req_name = get_diff(test1.req_name, matching_test.req_name)
+                matching_test.req_ref = get_diff(test1.req_ref, matching_test.req_ref)
+                matching_test.req_desc = get_diff(test1.req_desc, matching_test.req_desc)
+                matching_test.purpose = get_diff(test1.purpose, matching_test.purpose)
+                matching_test.pre_conditions = get_diff(test1.pre_conditions, matching_test.pre_conditions)
+                matching_test.exec_steps = get_diff(test1.exec_steps, matching_test.exec_steps)
+                matching_test.exp_results = get_diff(test1.exp_results, matching_test.exp_results)
+                matching_test.evidence_for = get_diff(test1.evidence_for, matching_test.evidence_for)
             test_pairs.append((test1, matching_test))
         else:
             test_pairs.append((test1, SCAS_Test.empty()))
