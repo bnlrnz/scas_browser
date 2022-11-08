@@ -11,6 +11,7 @@ def main(args):
     proc_path = pathlib.Path(args.processor_path)
     subprocess.call(f"{(dl_path / 'spec_downloader.py').resolve()} -l {(dl_path / 'scas_list.txt').resolve()} --latest -o {SCRIPT_PATH}".split(), cwd=dl_path.resolve())
     subprocess.call(f"{(proc_path / 'zip2database.py').resolve()} -f {SCRIPT_PATH}".split(), cwd=SCRIPT_PATH.resolve())
+    subprocess.call(f"cp {(proc_path / 'update.log').resolve()} {SCRIPT_PATH}", shell=True)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
