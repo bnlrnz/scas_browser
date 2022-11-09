@@ -84,6 +84,10 @@ seqm is a difflib.SequenceMatcher instance whose a & b are strings"""
             raise RuntimeError( f"unexpected opcode unknown opcode {opcode}" )
     return ' '.join([item for sublist in output for item in sublist])
 
+def text_to_doc_link(text):
+    p = re.compile(r"(?P<major>\d{2}).(?P<minor>\d{3})")
+    return p.sub(r"<a target='_blank' href='http://10.31.3.1:5000?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>", text)
+
 def tests_from_docid(doc_num, doc_id):
     tests = []
     with get_db() as con:
@@ -94,11 +98,7 @@ def tests_from_docid(doc_num, doc_id):
                     if idx in [0, 1, 2, 4]:
                         continue
                     html = markdown.markdown(item)
-                    p = re.compile(r"(?P<major>\d{2}).(?P<minor>\d{3})")
-                    html = p.sub(
-                        r"<a target='_blank' href='http://10.31.3.1:5000?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>",
-                        html)
-                    as_list[idx] = html
+                    as_list[idx] = text_to_doc_link(html)
 
                 test = SCAS_Test(*tuple(as_list)[0:-1])
 
@@ -141,7 +141,22 @@ def index():
             if doc.doc_number not in docs:
                 docs[doc.doc_number] = []
             docs[doc.doc_number].append(doc)
-    return render_template('index.html', docs=docs)
+    
+    update_log = []
+    with open("update.log", "r") as f:
+        for line in f:
+            update_log.append(line)
+
+    last_n = 0
+    if len(update_log) >= 100:
+        last_n = 100
+    else:
+        last_n = len(update_log)
+
+    update_log.reverse()
+    last_100_update_log = update_log[-last_n:]
+
+    return render_template('index.html', docs=docs, update_log=last_100_update_log)
 
 
 @app.route('/<doc_num>')

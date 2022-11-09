@@ -17,4 +17,12 @@
     {% endfor %}
     </ul>
 </div>
+Update Log (latest 100)
+<div class="update_log">
+    {% autoescape false %}
+    {% for update in update_log %}
+    <p>{{ update }}</p>
+    {% endfor %}
+    {% endautoescape %}
+</div>
 {% endblock %}
