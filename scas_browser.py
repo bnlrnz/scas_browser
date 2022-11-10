@@ -8,7 +8,7 @@ import pathlib
 import difflib
 
 import markdown
-from flask import Flask, g, render_template
+from flask import Flask, g, render_template, abort
 
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
 logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log',
@@ -156,7 +156,7 @@ def index():
     #update_log.reverse()
     last_100_update_log = update_log[-last_n:]
     last_100_update_log.reverse()
-         
+
     return render_template('index.html', docs=docs, update_log=last_100_update_log)
 
 
@@ -170,8 +170,25 @@ def doc(doc_num):
     return render_template('doc.html', docs=docs)
 
 
+@app.route('/<doc_num>/<doc_id>')
+def scas_tests(doc_num, doc_id):
+    tests=tests_from_docid(doc_num, doc_id)
+
+    with get_db() as con:
+        row=con.execute("SELECT * FROM doc WHERE doc_id=?",
+                        (doc_id,)).fetchone()
+        doc=SCAS_Document(row[0], row[1], row[2], row[3],
+                          f"{row[3]}.{row[4]}.{row[5]}")
+
+    return render_template("tests.html", tests=tests, doc=doc)
+
+
 @app.route('/<doc_num>/<doc_id1>/<doc_id2>')
 def scas_tests_compare(doc_num, doc_id1, doc_id2):
+    if not re.match(r"\d{5}", doc_id1) or not re.match(r"\d{5}", doc_id2):
+        logging.warning(f"Invalid comparison request: {doc_id1} <-> {doc_id2}")
+        abort(400)
+
     test_pairs = []
     tests1 = tests_from_docid(doc_num, doc_id1)
     tests2 = tests_from_docid(doc_num, doc_id2)
@@ -223,17 +240,6 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
 
     return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2)
 
-@app.route('/<doc_num>/<doc_id>')
-def scas_tests(doc_num, doc_id):
-    tests=tests_from_docid(doc_num, doc_id)
-
-    with get_db() as con:
-        row=con.execute("SELECT * FROM doc WHERE doc_id=?",
-                        (doc_id,)).fetchone()
-        doc=SCAS_Document(row[0], row[1], row[2], row[3],
-                          f"{row[3]}.{row[4]}.{row[5]}")
-
-    return render_template("tests.html", tests=tests, doc=doc)
 
 @ app.route('/favicon.svg')
 def favicon():
