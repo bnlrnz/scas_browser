@@ -1,19 +1,22 @@
+import configparser
+import difflib
 import logging
+import pathlib
 import re
 import sqlite3
 from dataclasses import dataclass
 from os import path, walk
 from threading import Thread
-import pathlib
-import difflib
 
 import markdown
-from flask import Flask, g, render_template, abort
+from flask import Flask, abort, g, render_template
 
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
-logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log',
-                    level=logging.INFO, format='%(asctime)s %(message)s')
 
+logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log',level=logging.INFO, format='%(asctime)s %(message)s')
+
+CONFIG = configparser.ConfigParser()
+CONFIG.read("scas_browser.ini")
 
 @dataclass
 class SCAS_Document:
@@ -85,8 +88,9 @@ seqm is a difflib.SequenceMatcher instance whose a & b are strings"""
     return ' '.join([item for sublist in output for item in sublist])
 
 def text_to_doc_link(text):
+    # TODO: this gets called a lot and should be compiled only once
     p = re.compile(r"(?P<major>\d{2}).(?P<minor>\d{3})")
-    return p.sub(r"<a target='_blank' href='http://10.31.3.1:5000?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>", text)
+    return p.sub(f"<a target='_blank' href='{CONFIG['default']['Spec_Butler_Path']}?search_input=\g<major>\g<minor>'>\g<major>.\g<minor></a>", text)
 
 def tests_from_docid(doc_num, doc_id):
     tests = []
@@ -180,7 +184,7 @@ def scas_tests(doc_num, doc_id):
         doc=SCAS_Document(row[0], row[1], row[2], row[3],
                           f"{row[3]}.{row[4]}.{row[5]}")
 
-    return render_template("tests.html", tests=tests, doc=doc)
+    return render_template("tests.html", tests=tests, doc=doc, spec_butler=CONFIG['default']['Spec_Butler_Path'])
 
 
 @app.route('/<doc_num>/<doc_id1>/<doc_id2>')
@@ -238,7 +242,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         key=lambda t: t[1].section_nr
     )
 
-    return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2)
+    return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
 
 
 @ app.route('/favicon.svg')

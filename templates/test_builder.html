@@ -1,4 +1,4 @@
-{% macro build(test, doc) %}
+{% macro build(test, doc, spec_butler) %}
 {% autoescape false %}
 <div class="test_case" id="{{test.section_nr}}">
     <table>
@@ -67,7 +67,7 @@
             <td class="td_second">{{ test.evidence_for }}</td>
         </tr>
         <tr>
-            <td><a class="button" target="_blank" href="http://10.31.3.1:5000?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td>
+            <td><a class="button" target="_blank" href="{{spec_butler}}?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td>
             <td colspan="2" style="text-align: right;">{{test.test_id}}</td>
         </tr>
     </table>

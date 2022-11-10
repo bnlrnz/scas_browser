@@ -7,7 +7,7 @@
 </div>
 <div class="container_list_vertical">
 {% for test in tests %}
-    {{ test_builder.build(test, doc) }}
+    {{ test_builder.build(test, doc, spec_butler) }}
 {% endfor %}
 </div>
 {% endblock %}
