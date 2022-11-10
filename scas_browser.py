@@ -153,9 +153,10 @@ def index():
     else:
         last_n = len(update_log)
 
-    update_log.reverse()
+    #update_log.reverse()
     last_100_update_log = update_log[-last_n:]
-
+    last_100_update_log.reverse()
+    
     return render_template('index.html', docs=docs, update_log=last_100_update_log)
 
 
