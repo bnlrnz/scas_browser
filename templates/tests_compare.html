@@ -8,9 +8,9 @@
 <div class="container_list_vertical">
 {% for pair in test_pairs %}
     <div class="container_list">
-            {{ test_builder.build(pair[0], doc=doc1, spec_butler) }}
+            {{ test_builder.build(pair[0], doc=doc1, spec_butler=spec_butler) }}
             <div class="button" style="position: absolute; margin-top: 40px;"><a href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc2.doc_id, doc_id2=doc1.doc_id) }}#{{pair[1].section_nr}}" ><i class="fa-solid fa-repeat"></i></a></div>
-            {{ test_builder.build(pair[1], doc=doc2, spec_butler) }}
+            {{ test_builder.build(pair[1], doc=doc2, spec_butler=spec_butler) }}
     </div>
 {% endfor %}
 </div>
