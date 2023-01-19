@@ -5,8 +5,6 @@ import pathlib
 import re
 import sqlite3
 from dataclasses import dataclass
-from os import path, walk
-from threading import Thread
 
 import markdown
 from flask import Flask, abort, g, render_template
