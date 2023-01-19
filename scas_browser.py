@@ -147,9 +147,14 @@ def index():
             docs[doc.doc_number].append(doc)
     
     update_log = []
-    with open("update.log", "r") as f:
-        for line in f:
-            update_log.append(line)
+    try:
+        f = open("update.log", "r")
+    except OSError:
+        logging.warning("Could not open update.log")
+    else:
+        with f:
+            for line in f:
+                update_log.append(line)
 
     last_n = 0
     if len(update_log) >= 100:
@@ -184,7 +189,12 @@ def scas_tests(doc_num, doc_id):
         doc=SCAS_Document(row[0], row[1], row[2], row[3],
                           f"{row[3]}.{row[4]}.{row[5]}")
 
-    return render_template("tests.html", tests=tests, doc=doc, spec_butler=CONFIG['default']['Spec_Butler_Path'])
+    sorted_tests = sorted(
+        tests,
+        key=lambda t: [int(_) for _ in t.section_nr.split(".")]
+    )
+
+    return render_template("tests.html", tests=sorted_tests, doc=doc, spec_butler=CONFIG['default']['Spec_Butler_Path'])
 
 
 @app.route('/<doc_num>/<doc_id1>/<doc_id2>')
@@ -239,7 +249,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
 
     sorted_pairs = sorted(
         test_pairs,
-        key=lambda t: t[1].section_nr
+        key=lambda t: [int(_) for _ in t[1].section_nr.split(".")]
     )
 
     return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
