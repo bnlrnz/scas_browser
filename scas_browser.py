@@ -42,8 +42,8 @@ class SCAS_Test:
     evidence_for: str
     same_version_docs = {}
 
-    def empty():
-        return SCAS_Test("", "", "", "", "", "", "", "", "", "", "", "", "")
+    def empty(section_nr = ""):
+        return SCAS_Test("", section_nr, "", "", "", "", "", "", "", "", "", "", "")
 
     def same_test(self, otherTest):
         if self.test_name is not None and self.test_name != "" and \
@@ -64,7 +64,7 @@ def create_app():
 
 app = create_app()
 
-def get_diff(string1, string2):
+def get_diff(string1, string2, diff_count):
     # function from https://stackoverflow.com/questions/774316/python-difflib-highlighting-differences-inline
     """Unify operations between two compared strings
 seqm is a difflib.SequenceMatcher instance whose a & b are strings"""
@@ -76,14 +76,17 @@ seqm is a difflib.SequenceMatcher instance whose a & b are strings"""
         if opcode == 'equal':
             output.append(seqm.b[b0:b1])
         elif opcode == 'insert':
-            output.append(["<div class='diff-ins'><ins>"] + seqm.b[b0:b1] + ["</ins></div>"])
+            output.append([f"<div id='change_{diff_count}' class='diff-ins'><ins>"] + seqm.b[b0:b1] + ["</ins></div>"])
+            diff_count += 1
         elif opcode == 'delete':
-            output.append(["<div class='diff-del'><del>"] + seqm.a[a0:a1] + ["</del></div>"])
+            output.append([f"<div id='change_{diff_count}' class='diff-del'><del>"] + seqm.a[a0:a1] + ["</del></div>"])
+            diff_count += 1
         elif opcode == 'replace':
-            output.append(["<div class='diff'>"] + seqm.b[b0:b1] + ["</div>"])
+            output.append([f"<div id='change_{diff_count}' class='diff'>"] + seqm.b[b0:b1] + ["</div>"])
+            diff_count += 1
         else:
             raise RuntimeError( f"unexpected opcode unknown opcode {opcode}" )
-    return ' '.join([item for sublist in output for item in sublist])
+    return ' '.join([item for sublist in output for item in sublist]), diff_count
 
 def text_to_doc_link(text):
     # TODO: this gets called a lot and should be compiled only once
@@ -211,6 +214,8 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         row = con.execute("SELECT * FROM doc WHERE doc_id=?",(doc_id2,)).fetchone()
         doc2 = SCAS_Document(row[0], row[1], row[2],row[3], f"{row[3]}.{row[4]}.{row[5]}")
 
+    diff_count = 0
+
     # found all test in doc1 that match tests in doc2
     for test1 in tests1:
         matching_test = None
@@ -219,21 +224,21 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test = test2
         if matching_test:
             if test1.test_id != matching_test.test_id:
-                matching_test.section_nr = get_diff(test1.section_nr, matching_test.section_nr)
-                matching_test.section_title = get_diff(test1.section_title, matching_test.section_title)
-                matching_test.threat_refs = get_diff(test1.threat_refs, matching_test.threat_refs)
-                matching_test.test_name = get_diff(test1.test_name, matching_test.test_name)
-                matching_test.req_name = get_diff(test1.req_name, matching_test.req_name)
-                matching_test.req_ref = get_diff(test1.req_ref, matching_test.req_ref)
-                matching_test.req_desc = get_diff(test1.req_desc, matching_test.req_desc)
-                matching_test.purpose = get_diff(test1.purpose, matching_test.purpose)
-                matching_test.pre_conditions = get_diff(test1.pre_conditions, matching_test.pre_conditions)
-                matching_test.exec_steps = get_diff(test1.exec_steps, matching_test.exec_steps)
-                matching_test.exp_results = get_diff(test1.exp_results, matching_test.exp_results)
-                matching_test.evidence_for = get_diff(test1.evidence_for, matching_test.evidence_for)
+                matching_test.section_nr, diff_count = get_diff(test1.section_nr, matching_test.section_nr, diff_count)
+                matching_test.section_title, diff_count = get_diff(test1.section_title, matching_test.section_title, diff_count)
+                matching_test.threat_refs, diff_count = get_diff(test1.threat_refs, matching_test.threat_refs, diff_count)
+                matching_test.test_name, diff_count = get_diff(test1.test_name, matching_test.test_name, diff_count)
+                matching_test.req_name, diff_count = get_diff(test1.req_name, matching_test.req_name, diff_count)
+                matching_test.req_ref, diff_count = get_diff(test1.req_ref, matching_test.req_ref, diff_count)
+                matching_test.req_desc, diff_count = get_diff(test1.req_desc, matching_test.req_desc, diff_count)
+                matching_test.purpose, diff_count = get_diff(test1.purpose, matching_test.purpose, diff_count)
+                matching_test.pre_conditions, diff_count = get_diff(test1.pre_conditions, matching_test.pre_conditions, diff_count)
+                matching_test.exec_steps, diff_count = get_diff(test1.exec_steps, matching_test.exec_steps, diff_count)
+                matching_test.exp_results, diff_count = get_diff(test1.exp_results, matching_test.exp_results, diff_count)
+                matching_test.evidence_for, diff_count = get_diff(test1.evidence_for, matching_test.evidence_for, diff_count)
             test_pairs.append((test1, matching_test))
         else:
-            test_pairs.append((test1, SCAS_Test.empty()))
+            test_pairs.append((test1, SCAS_Test.empty(test1.section_nr)))
 
     # here we collect all tests that are only present in doc2
     for test2 in tests2:
@@ -243,17 +248,11 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test=test_pair[1]
 
         if not matching_test:
-            test_pairs.append((SCAS_Test.empty(), test2))
+            test_pairs.append((SCAS_Test.empty(test2.section_nr), test2))
 
-    # sorting it twice to catch deleted AND new test cases
     sorted_pairs = sorted(
         test_pairs,
-        key=lambda t: [int(_) for _ in t[1].section_nr.split(".") if _ is not ""]
-    )
-
-    sorted_pairs = sorted(
-        sorted_pairs,
-        key=lambda t: [int(_) for _ in t[0].section_nr.split(".") if _ is not ""]
+        key=lambda t: [int(_) for _ in t[1].section_nr.split(".")]
     )
 
     return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
