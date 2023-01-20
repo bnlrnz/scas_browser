@@ -256,7 +256,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
 
     sorted_pairs = sorted(
         test_pairs,
-        key=lambda t: [int(_) for _ in t[1].section_nr.split(".")]
+        key=lambda t: [int(re.sub(r"<.*?>", "", _)) for _ in t[1].section_nr.split(".")]
     )
 
     return render_template("tests_compare.html", test_pairs=sorted_pairs, diff_count=diff_count,doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
