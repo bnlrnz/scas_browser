@@ -15,7 +15,8 @@
         border-bottom: 1px solid #ccc;
     }
 
-    th,td {
+    th,
+    td {
         word-wrap: break-word;
         text-align: left;
         padding: 0.5em;
@@ -32,7 +33,7 @@
         word-wrap: break-word;
         text-align: left;
         padding: 0.5em;
-        width:85%;
+        width: 85%;
     }
 
     .container_nav {
@@ -53,6 +54,20 @@
         flex: 1;
     }
 
+    .floating_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: fixed;
+        width: 60px;
+        height: 80px;
+        bottom: 2%;
+        right: 2%;
+        padding: 5px;
+        border-radius: 15px;
+        background-color: aquamarine;
+    }
+
     .container_list_vertical {
         display: flex;
         flex-direction: column;
@@ -65,13 +80,15 @@
         margin: 0.5em;
         flex: 1;
     }
-    
+
     .diff {
         background-color: antiquewhite;
     }
+
     .diff-ins {
         background-color: lightgreen;
     }
+
     .diff-del {
         background-color: lightpink;
     }
@@ -93,16 +110,10 @@
         background-color: rgb(210, 238, 255);
         border-radius: 5px;
         padding: 0.2em;
+        text-align: center;
         margin-top: 0.2em;
         margin-bottom: 0.2em;
         display: inline-block;
-    }
-
-    .floating_button button{
-        position:fixed;
-        width: 60px;
-        height: 60px;
-        box-shadow: 2px 2px 3px #999;
     }
 
     .button:hover {
@@ -112,11 +123,61 @@
         text-decoration: underline;
     }
 
-    .floating_button:hover button:hover{
-        width: 65px;
-        height: 65px;
-        box-shadow: 4px 4px 6px #aaa;
+    .target {
+        -webkit-animation: target-fade 10s;
+        -moz-animation: target-fade 10s;
+        -o-animation: target-fade 10s;
+        animation: target-fade 10s;
     }
+
+    @-webkit-keyframes target-fade {
+        from {
+            outline: orangered dotted 5px;
+            outline-offset: 1em;
+        }
+
+        to {
+            outline: transparent dotted 5px;
+            outline-offset: 1em;
+        }
+    }
+
+    @-moz-keyframes target-fade {
+        from {
+            outline: orangered dotted 5px;
+            outline-offset: 1em;
+        }
+
+        to {
+            outline: transparent dotted 5px;
+            outline-offset: 1em;
+        }
+    }
+
+    @-o-keyframes target-fade {
+        from {
+            outline: orangered dotted 5px;
+            outline-offset: 1em;
+        }
+
+        to {
+            outline: transparent dotted 5px;
+            outline-offset: 1em;
+        }
+    }
+
+    @keyframes target-fade {
+        from {
+            outline: orangered dotted 5px;
+            outline-offset: 1em;
+        }
+
+        to {
+            outline: transparent dotted 5px;
+            outline-offset: 1em;
+        }
+    }
+
 
     ul.no-bullets {
         list-style-type: none;
@@ -132,7 +193,7 @@
     p {
         width: fit-content;
     }
-    
+
     /* Dropdown Button */
     .dropdown_button {
         background-color: rgb(210, 238, 255);

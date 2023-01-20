@@ -238,6 +238,8 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test.evidence_for, diff_count = get_diff(test1.evidence_for, matching_test.evidence_for, diff_count)
             test_pairs.append((test1, matching_test))
         else:
+            test1.section_title = f"<div id='change_{diff_count}'>{test1.section_title}</div>"
+            diff_count += 1
             test_pairs.append((test1, SCAS_Test.empty(test1.section_nr, "Does not exist in this document version")))
 
     # here we collect all tests that are only present in doc2
@@ -248,14 +250,16 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test=test_pair[1]
 
         if not matching_test:
+            test2.section_title = f"<div id='change_{diff_count}'>{test2.section_title}</div>"
             test_pairs.append((SCAS_Test.empty(test2.section_nr, "Does not exist in this document version"), test2))
+            diff_count += 1
 
     sorted_pairs = sorted(
         test_pairs,
         key=lambda t: [int(_) for _ in t[1].section_nr.split(".")]
     )
 
-    return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
+    return render_template("tests_compare.html", test_pairs=sorted_pairs, diff_count=diff_count,doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
 
 
 @ app.route('/favicon.svg')

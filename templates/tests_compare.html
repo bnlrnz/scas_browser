@@ -2,7 +2,48 @@
 {% import 'test_builder.html' as test_builder %}
 
 {% block content %}
-<a href="#" class="floating_button"><i class="fa arrow-down"></i></a>
+
+{% if diff_count > 0 %}
+<script type="text/javascript">
+    function gotoNextAnchor(reverse) {
+        let all_divs = [...document.getElementsByTagName("div")];
+        var diff_anchors = all_divs.filter((item) => item.id.includes("change_")).sort();
+        
+        diff_anchors.map((item) => item.classList.remove("target"));
+
+        if (reverse) {
+            diff_anchors = diff_anchors.reverse()
+        }
+
+        var current_location = window.location.href.split('#')[0];
+        var current_anchor_name = window.location.hash.replace(/#/, '');
+        var next_anchor;
+
+        if (current_anchor_name) {
+            for (var i = 0, iLen = diff_anchors.length; i < iLen; i++) {
+                if (diff_anchors[i].id == current_anchor_name) {
+                    next_anchor = diff_anchors[++i % iLen];
+                    break;
+                }
+            }
+        }
+
+        if (!next_anchor) {
+            next_anchor = diff_anchors[0];
+        }
+        
+        next_anchor.parentElement.scrollIntoView({block: "center", behavior: "smooth"});
+        next_anchor.classList.add("target")
+        history.replaceState(undefined, undefined, '#' + next_anchor.id);
+    }
+
+</script>
+<div class="floating_div">
+    <a class="button" onclick="gotoNextAnchor(true)"><i class="fa fa-arrow-up"></i></a>
+    <div style="text-align: center;">{{diff_count}}<i class="fa fa-plus-minus"></i></div>
+    <a class="button" onclick="gotoNextAnchor(false)"><i class="fa fa-arrow-down"></i></a>
+</div>
+{% endif %}
 
 <div class="container_nav">
     <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc1.doc_number) }}"><i class="fa fa-list"></i> {{doc1.nf_name}}</a>
