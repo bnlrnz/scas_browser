@@ -42,8 +42,8 @@ class SCAS_Test:
     evidence_for: str
     same_version_docs = {}
 
-    def empty(section_nr = ""):
-        return SCAS_Test("", section_nr, "", "", "", "", "", "", "", "", "", "", "")
+    def empty(section_nr = "", section_title=""):
+        return SCAS_Test("", section_nr, section_title, "", "", "", "", "", "", "", "", "", "")
 
     def same_test(self, otherTest):
         if self.test_name is not None and self.test_name != "" and \
@@ -238,7 +238,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test.evidence_for, diff_count = get_diff(test1.evidence_for, matching_test.evidence_for, diff_count)
             test_pairs.append((test1, matching_test))
         else:
-            test_pairs.append((test1, SCAS_Test.empty(test1.section_nr)))
+            test_pairs.append((test1, SCAS_Test.empty(test1.section_nr, "Does not exist in this document version")))
 
     # here we collect all tests that are only present in doc2
     for test2 in tests2:
@@ -248,7 +248,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
                 matching_test=test_pair[1]
 
         if not matching_test:
-            test_pairs.append((SCAS_Test.empty(test2.section_nr), test2))
+            test_pairs.append((SCAS_Test.empty(test2.section_nr, "Does not exist in this document version"), test2))
 
     sorted_pairs = sorted(
         test_pairs,

@@ -98,11 +98,24 @@
         display: inline-block;
     }
 
+    .floating_button button{
+        position:fixed;
+        width: 60px;
+        height: 60px;
+        box-shadow: 2px 2px 3px #999;
+    }
+
     .button:hover {
         background-color: lightsteelblue;
         border-radius: 25px;
         padding: 0.2em;
         text-decoration: underline;
+    }
+
+    .floating_button:hover button:hover{
+        width: 65px;
+        height: 65px;
+        box-shadow: 4px 4px 6px #aaa;
     }
 
     ul.no-bullets {
