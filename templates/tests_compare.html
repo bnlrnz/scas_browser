@@ -32,7 +32,7 @@
             next_anchor = diff_anchors[0];
         }
         
-        next_anchor.parentElement.scrollIntoView({block: "center", behavior: "smooth"});
+        next_anchor.scrollIntoView({block: "center", behavior: "smooth"});
         next_anchor.classList.add("target")
         history.replaceState(undefined, undefined, '#' + next_anchor.id);
     }
