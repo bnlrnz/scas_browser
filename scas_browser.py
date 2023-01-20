@@ -245,9 +245,15 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         if not matching_test:
             test_pairs.append((SCAS_Test.empty(), test2))
 
+    # sorting it twice to catch deleted AND new test cases
     sorted_pairs = sorted(
         test_pairs,
-        key=lambda t: [int(_) for _ in t[1].section_nr.split(".")]
+        key=lambda t: [int(_) for _ in t[1].section_nr.split(".") if _ is not ""]
+    )
+
+    sorted_pairs = sorted(
+        sorted_pairs,
+        key=lambda t: [int(_) for _ in t[0].section_nr.split(".") if _ is not ""]
     )
 
     return render_template("tests_compare.html", test_pairs=sorted_pairs, doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
