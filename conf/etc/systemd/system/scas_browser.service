@@ -5,8 +5,8 @@ After=network.target
 [Service]
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/scas-browser/
-ExecStart=/usr/bin/gunicorn --workers 3 --bind unix:/var/www/scas-browser/scas_browser.sock wsgi:app
+WorkingDirectory=/var/www/scas_browser/
+ExecStart=/usr/bin/gunicorn --workers 3 --bind unix:/var/www/scas_browser/scas_browser.sock wsgi:app
  
 [Install]
 WantedBy=multi-user.target
