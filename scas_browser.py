@@ -11,7 +11,7 @@ from flask import Flask, abort, g, render_template
 
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
 
-logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log',level=logging.INFO, format='%(asctime)s %(message)s')
+logging.basicConfig(filename='tmp/scas_browser.log',level=logging.INFO, format='%(asctime)s %(message)s')
 
 CONFIG = configparser.ConfigParser()
 CONFIG.read("scas_browser.ini")
@@ -275,4 +275,4 @@ def close_connection(exception):
 
 if __name__ == "__main__":
     app.debug=True
-    app.run(host='0.0.0.0', port=5001)
+    app.run(host='0.0.0.0', port=80)
