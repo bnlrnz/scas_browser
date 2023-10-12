@@ -241,7 +241,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         else:
             test1.section_title = f"<div id='change_{diff_count}'>{test1.section_title}</div>"
             diff_count += 1
-            test_pairs.append((test1, SCAS_Test.empty(test1.section_nr, "Does not exist in this document version")))
+            test_pairs.append((test1, SCAS_Test.empty(test1.section_nr, "Does not exist in this document version<br>BEWARE: This could be caused by a parsing error. Please check original document!")))
 
     # here we collect all tests that are only present in doc2
     for test2 in tests2:
@@ -252,7 +252,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
 
         if not matching_test:
             test2.section_title = f"<div id='change_{diff_count}'>{test2.section_title}</div>"
-            test_pairs.append((SCAS_Test.empty(test2.section_nr, "Does not exist in this document version"), test2))
+            test_pairs.append((SCAS_Test.empty(test2.section_nr, "Does not exist in this document version<br>BEWARE: This could be caused by a parsing error. Please check original document!"), test2))
             diff_count += 1
 
     sorted_pairs = sorted(
