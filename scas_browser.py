@@ -48,7 +48,8 @@ class SCAS_Test:
     def same_test(self, otherTest):
         if self.test_name is not None and self.test_name != "" and \
             otherTest.test_name is not None and otherTest.test_name != "":
-            return self.test_name == otherTest.test_name
+            if self.test_name.replace(" ", "") == otherTest.test_name.replace(" ", ""): # this is horrible but someone introduced false whitespaces to test_names
+                return True
         return self.section_nr == otherTest.section_nr or self.section_title == otherTest.section_title
 
 def get_db():
