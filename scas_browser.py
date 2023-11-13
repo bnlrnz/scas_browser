@@ -11,7 +11,7 @@ from flask import Flask, abort, g, render_template
 
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
 
-logging.basicConfig(filename=f'{SCRIPT_PATH}/scas_browser.log',level=logging.INFO, format='%(asctime)s %(message)s')
+logging.basicConfig(filename='/tmp/scas_browser.log',level=logging.INFO, format='%(asctime)s %(message)s')
 
 CONFIG = configparser.ConfigParser()
 CONFIG.read("scas_browser.ini")
