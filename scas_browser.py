@@ -51,7 +51,7 @@ class SCAS_Test:
         #     otherTest.test_name is not None and otherTest.test_name != "":
         #     if self.test_name.replace(" ", "") == otherTest.test_name.replace(" ", ""): # this is horrible but someone introduced false whitespaces to test_names
         #         return True
-        return self.section_nr == otherTest.section_nr and self.section_title == otherTest.section_title
+        return self.section_nr == otherTest.section_nr# or self.section_title == otherTest.section_title
 
 def get_db():
     db = getattr(g, '_database', None)
@@ -194,7 +194,7 @@ def scas_tests(doc_num, doc_id):
 
     sorted_tests = sorted(
         tests,
-        key=lambda t: ([int(_) for _ in t.section_nr.split(".")], t.section_title)
+        key=lambda t: t.section_nr
     )
 
     return render_template("tests.html", tests=sorted_tests, doc=doc, spec_butler=CONFIG['default']['Spec_Butler_Path'])
@@ -258,7 +258,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
 
     sorted_pairs = sorted(
         test_pairs,
-        key=lambda t: ([int(re.sub(r"<.*?>", "", _)) for _ in t[1].section_nr.split(".")], t[1].section_title)
+        key=lambda t: t[1].section_nr
     )
 
     return render_template("tests_compare.html", test_pairs=sorted_pairs, diff_count=diff_count,doc1=doc1, doc2=doc2, spec_butler=CONFIG['default']['Spec_Butler_Path'])
