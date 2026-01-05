@@ -98,43 +98,46 @@ def text_to_doc_link(text):
 def tests_from_docid(doc_num, doc_id):
     tests = []
     with get_db() as con:
-            for row in con.execute("SELECT * FROM test INNER JOIN test_to_doc USING(test_id) WHERE doc_id==? ORDER BY section_nr", (doc_id,)):
-                as_list = list(row)
-                for idx, item in enumerate(as_list):
-                    # we convert to html here
-                    if idx in [0, 1, 2, 4]:
-                        continue
-                    html = markdown.markdown(item)
-                    as_list[idx] = text_to_doc_link(html)
+        rows = con.execute("SELECT * FROM test INNER JOIN test_to_doc USING(test_id) WHERE doc_id==? ORDER BY section_nr", (doc_id,)).fetchall()     
+        for row in rows:
+            as_list = list(row)
+            for idx, item in enumerate(as_list):
+                # we convert to html here
+                if idx in [0, 1, 2, 4]:
+                    continue
+                
+                item = item.replace("<!-- --", "")
+                html = markdown.markdown(item)
+                as_list[idx] = text_to_doc_link(html)
 
-                test = SCAS_Test(*tuple(as_list)[0:-1])
+            test = SCAS_Test(*tuple(as_list)[0:-1])
 
-                all_versions = []
-                for diff_test_doc_id in con.execute("SELECT test_to_doc.doc_id, test_to_doc.test_id FROM doc, test INNER JOIN test_to_doc USING(test_id) WHERE test_to_doc.doc_id LIKE ? AND (test.section_title=? OR test.test_name=? AND test.test_name != '') GROUP BY test_to_doc.doc_id ORDER BY test_to_doc.doc_id", (doc_num+"%", test.section_title, test.test_name, )):
-                    all_versions.append(diff_test_doc_id)
+            all_versions = []
+            for diff_test_doc_id in con.execute("SELECT test_to_doc.doc_id, test_to_doc.test_id FROM doc, test INNER JOIN test_to_doc USING(test_id) WHERE test_to_doc.doc_id LIKE ? AND (test.section_title=? OR test.test_name=? AND test.test_name != '') GROUP BY test_to_doc.doc_id ORDER BY test_to_doc.doc_id", (doc_num+"%", test.section_title, test.test_name, )):
+                all_versions.append(diff_test_doc_id)
+                
+            (current_doc_id, current_test_id) = all_versions[0]
 
-                (current_doc_id, current_test_id) = all_versions[0]
+            test.same_version_docs = {}
 
-                test.same_version_docs = {}
+            test.same_version_docs[0] = [current_doc_id]
 
-                test.same_version_docs[0] = [current_doc_id]
+            same_version_id = 0
+            for version in all_versions[1:]:
+                (inner_doc_id, test_id) = version
 
-                same_version_id = 0
-                for version in all_versions[1:]:
-                    (inner_doc_id, test_id) = version
+                if test_id == current_test_id:
+                    test.same_version_docs[same_version_id].append(
+                        inner_doc_id)
+                else:
+                    same_version_id += 1
+                    current_test_id = test_id
+                    if same_version_id not in test.same_version_docs:
+                        test.same_version_docs[same_version_id] = []
+                    test.same_version_docs[same_version_id].append(
+                        inner_doc_id)
 
-                    if test_id == current_test_id:
-                        test.same_version_docs[same_version_id].append(
-                            inner_doc_id)
-                    else:
-                        same_version_id += 1
-                        current_test_id = test_id
-                        if same_version_id not in test.same_version_docs:
-                            test.same_version_docs[same_version_id] = []
-                        test.same_version_docs[same_version_id].append(
-                            inner_doc_id)
-
-                tests.append(test)
+            tests.append(test)
     return tests
 
 
