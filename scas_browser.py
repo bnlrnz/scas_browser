@@ -3,11 +3,12 @@ import difflib
 import logging
 import pathlib
 import re
+import os
 import sqlite3
 from dataclasses import dataclass
 
 import markdown
-from flask import Flask, abort, g, render_template
+from flask import Flask, abort, g, render_template, send_from_directory
 
 SCRIPT_PATH = pathlib.Path(__file__).parent.resolve()
 
