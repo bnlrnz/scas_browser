@@ -114,7 +114,7 @@ def tests_from_docid(doc_num, doc_id):
             test = SCAS_Test(*tuple(as_list)[0:-1])
 
             all_versions = []
-            for diff_test_doc_id in con.execute("SELECT test_to_doc.doc_id, test_to_doc.test_id FROM doc, test INNER JOIN test_to_doc USING(test_id) WHERE test_to_doc.doc_id LIKE ? AND (test.section_title=? OR test.test_name=? AND test.test_name != '') GROUP BY test_to_doc.doc_id ORDER BY test_to_doc.doc_id", (doc_num+"%", test.section_title, test.test_name, )):
+            for diff_test_doc_id in con.execute("SELECT test_to_doc.doc_id, test_to_doc.test_id FROM doc, test INNER JOIN test_to_doc USING(test_id) WHERE test_to_doc.doc_id LIKE ? AND (test.section_title LIKE ? OR test.test_name=? AND test.test_name != '') GROUP BY test_to_doc.doc_id ORDER BY test_to_doc.doc_id", (doc_num+"%", re.findall(r'(\d.)*', test.section_title)[0]+"%", test.test_name, )):
                 all_versions.append(diff_test_doc_id)
                 
             (current_doc_id, current_test_id) = all_versions[0]
