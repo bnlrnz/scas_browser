@@ -4,6 +4,8 @@
 *.docx
 *.tmp
 *.sock
+scas.db.bak
+update.log
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

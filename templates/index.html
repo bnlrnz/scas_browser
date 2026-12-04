@@ -1,28 +1,91 @@
 {% extends 'base.html' %}
 
+{% block title %}SCAS Documents - SCAS Browser{% endblock %}
+
 {% block content %}
-<div class="container_list">
-    <ul class="no-bullets">
-    {% for doc_class, doc_list in docs.items() %}
-        <li>
-        <div class="dropdown">
-                <a href="{{ url_for('doc', doc_num=doc_class) }}" class="dropdown_button"><i class="fa fa-file"></i>&nbsp&nbsp{{ docs[doc_class][0].nf_name }}: {{ doc_class }}</a>
-            <div class="dropdown_content">
-                {% for doc in doc_list %}
-                    <a href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id) }}" class="button"><i class="fa fa-file"></i>&nbsp&nbsp{{ doc.nf_name }}: {{ doc.version}}</a>
+<div class="page_header">
+    <h1>SCAS Documents</h1>
+    <div class="header_actions">
+        <a class="button" href="{{ url_for('search') }}"><i class="fa fa-magnifying-glass"></i> Search tests</a>
+        <a class="button" href="{{ url_for('updates') }}"><i class="fa fa-clock-rotate-left"></i> Updates</a>
+    </div>
+</div>
+
+<form class="search_form" method="get" action="{{ url_for('index') }}">
+    <label for="document-filter">Filter by network function or spec number</label>
+    <input id="document-filter" name="q" value="{{ query }}" placeholder="e.g. gNB or 33.511">
+    <button class="button" type="submit">Filter</button>
+    {% if query %}
+    <a class="button" href="{{ url_for('index') }}">Clear</a>
+    {% endif %}
+</form>
+
+{% if families %}
+<div class="matrix_wrap">
+    <table class="document_matrix">
+        <thead>
+            <tr>
+                <th>Network function</th>
+                <th>Spec</th>
+                {% for column in release_columns %}
+                <th>{{ column.label }}</th>
                 {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for family in families %}
+            <tr>
+                <td><a href="{{ url_for('doc', doc_num=family.doc_number) }}">{{ family.nf_name }}</a></td>
+                <td><a href="{{ url_for('doc', doc_num=family.doc_number) }}">{{ family.doc_number }}</a></td>
+                {% for column in release_columns %}
+                {% set cell = family.release_cells.get(column.value) %}
+                <td>
+                    {% if cell %}
+                    <a href="{{ url_for('scas_tests', doc_num=family.doc_number, doc_id=cell.latest.doc_id) }}">{{ cell.latest.version }}</a>
+                    {% if cell.count > 1 %}
+                    <a class="edition_count" href="{{ url_for('doc', doc_num=family.doc_number) }}" title="Show all editions">{{ cell.count }} editions</a>
+                    {% endif %}
+                    {% else %}
+                    <span class="muted">—</span>
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="mobile_docs">
+    {% for family in families %}
+    <details class="family_details">
+        <summary>
+            <span>{{ family.nf_name }} <span class="muted">{{ family.doc_number }}</span></span>
+            <span class="muted">
+                {% for column in release_columns %}
+                {% set cell = family.release_cells.get(column.value) %}
+                {% if cell %}{{ cell.latest.version }}{% if not loop.last %} · {% endif %}{% endif %}
+                {% endfor %}
+            </span>
+        </summary>
+        <div class="release_chips">
+            {% for column in release_columns %}
+            {% set cell = family.release_cells.get(column.value) %}
+            {% if cell %}
+            <div>
+                <strong>{{ column.label }}:</strong>
+                <a href="{{ url_for('scas_tests', doc_num=family.doc_number, doc_id=cell.latest.doc_id) }}">{{ cell.latest.version }}</a>
+                {% if cell.count > 1 %}
+                <a class="edition_count" href="{{ url_for('doc', doc_num=family.doc_number) }}">{{ cell.count }} editions</a>
+                {% endif %}
             </div>
+            {% endif %}
+            {% endfor %}
         </div>
-        </li>
+    </details>
     {% endfor %}
-    </ul>
 </div>
-Update Log (latest 100)
-<div class="update_log">
-    {% autoescape false %}
-    {% for update in update_log %}
-    <p>{{ update }}</p>
-    {% endfor %}
-    {% endautoescape %}
-</div>
+{% else %}
+<p>No documents match <strong>{{ query }}</strong>.</p>
+{% endif %}
 {% endblock %}

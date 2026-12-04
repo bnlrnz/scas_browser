@@ -1,18 +1,47 @@
 {% extends 'base.html' %}
 
+{% block title %}{{ docs[0].nf_name }} {{ docs[0].doc_number }} - SCAS Browser{% endblock %}
+
 {% block content %}
 <div class="container_nav">
-    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a>
+    <a class="button" href="{{ url_for('index') }}"><i class="fa fa-home"></i> Home</a> &rarr;
+    <span class="current_version">{{ docs[0].nf_name }} {{ docs[0].doc_number }}</span>
 </div>
-<div class="container_list">
-    <ul class="no-bullets">
-    {% for doc in docs %}
-        <li>
-            <div class="dropdown">
-            <a href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id) }}"><p class="dropdown_button"><i class="fa fa-file"></i>&nbsp&nbsp{{ doc.nf_name }}: {{ doc.doc_number }}-{{ doc.version}}</p></a>
-            </div>
-        </li>
-    {% endfor %}
-    </ul>
+
+<div class="page_header">
+    <h1>{{ docs[0].nf_name }} <span class="muted">{{ docs[0].doc_number }}</span></h1>
+    <span class="muted">{{ docs|length }} edition{% if docs|length != 1 %}s{% endif %}</span>
 </div>
+
+{% for section in release_sections %}
+<section class="release_section">
+    <h2>{{ section.label }}</h2>
+    <table class="edition_table">
+        <thead>
+            <tr>
+                <th>Edition</th>
+                <th>Document ID</th>
+                <th>Tests</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for document in section.docs %}
+            <tr>
+                <td><a href="{{ url_for('scas_tests', doc_num=document.doc_number, doc_id=document.doc_id) }}">{{ document.version }}</a></td>
+                <td>{{ document.doc_id }}</td>
+                <td>{{ document.test_count }}</td>
+                <td>
+                    <a class="button" href="{{ url_for('scas_tests', doc_num=document.doc_number, doc_id=document.doc_id) }}">Open</a>
+                    {% if not loop.first %}
+                    {% set previous = section.docs[loop.index0 - 1] %}
+                    <a class="button" href="{{ url_for('scas_tests_compare', doc_num=document.doc_number, doc_id1=previous.doc_id, doc_id2=document.doc_id) }}">Compare previous</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endfor %}
 {% endblock %}

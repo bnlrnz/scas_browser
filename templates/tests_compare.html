@@ -1,59 +1,104 @@
 {% extends 'base.html' %}
 {% import 'test_builder.html' as test_builder %}
 
+{% block title %}Compare {{ doc1.version }} and {{ doc2.version }} - {{ doc1.nf_name }} - SCAS Browser{% endblock %}
+
+{% block head %}
+{% if diff_anchors %}
+<style>
+    {% for anchor in diff_anchors %}
+    body:has(#{{ anchor.id }}:target) .diff_nav_pair[data-change="{{ anchor.index }}"] { display: flex; }
+    {% endfor %}
+</style>
+{% endif %}
+{% endblock %}
+
 {% block content %}
+{% set compare_url = url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc1.doc_id, doc_id2=doc2.doc_id) %}
+{% set export_suffix = '&only_changed=1' if only_changed else '' %}
 
-{% if diff_count > 0 %}
-<script type="text/javascript">
-    function gotoNextAnchor(reverse) {
-        let all_divs = [...document.getElementsByTagName("div")];
-        var diff_anchors = all_divs.filter((item) => item.id.includes("change_")).sort();
-        
-        diff_anchors.map((item) => item.classList.remove("target"));
+<div class="container_nav">
+    <a class="button" href="{{ url_for('index') }}"><i class="fa fa-home"></i> Home</a> &rarr;
+    <a class="button" href="{{ url_for('doc', doc_num=doc1.doc_number) }}"><i class="fa fa-list"></i> {{ doc1.nf_name }}</a>
+</div>
 
-        if (reverse) {
-            diff_anchors = diff_anchors.reverse()
-        }
+<div class="page_header">
+    <h1>Compare <span class="muted">{{ doc1.version }} → {{ doc2.version }}</span></h1>
+    <div class="header_actions">
+        <a class="button" href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc1.doc_id, doc_id2=doc2.doc_id, format='csv') }}{{ export_suffix }}"><i class="fa fa-file-csv"></i> CSV</a>
+        <a class="button" href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc1.doc_id, doc_id2=doc2.doc_id, format='json') }}{{ export_suffix }}"><i class="fa fa-file-code"></i> JSON</a>
+        <a class="button" href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc1.doc_id, doc_id2=doc2.doc_id, format='markdown') }}{{ export_suffix }}"><i class="fa fa-file-lines"></i> Markdown</a>
+    </div>
+</div>
 
-        var current_location = window.location.href.split('#')[0];
-        var current_anchor_name = window.location.hash.replace(/#/, '');
-        var next_anchor;
+<form class="compare_picker" method="get" action="{{ url_for('compare_picker', doc_num=doc1.doc_number) }}">
+    <label>Left
+        <select name="doc_id1">
+            {% for document in family_docs %}
+            <option value="{{ document.doc_id }}"{% if document.doc_id == doc1.doc_id %} selected{% endif %}>{{ document.version }} ({{ document.doc_id }})</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Right
+        <select name="doc_id2">
+            {% for document in family_docs %}
+            <option value="{{ document.doc_id }}"{% if document.doc_id == doc2.doc_id %} selected{% endif %}>{{ document.version }} ({{ document.doc_id }})</option>
+            {% endfor %}
+        </select>
+    </label>
+    <button class="button" type="submit">Compare</button>
+</form>
 
-        if (current_anchor_name) {
-            for (var i = 0, iLen = diff_anchors.length; i < iLen; i++) {
-                if (diff_anchors[i].id == current_anchor_name) {
-                    next_anchor = diff_anchors[++i % iLen];
-                    break;
-                }
-            }
-        }
+<div class="change_summary">
+    <span class="summary_chip summary_chip_changed">{{ summary.changed }} changed</span>
+    <span class="summary_chip summary_chip_added">{{ summary.added }} added</span>
+    <span class="summary_chip summary_chip_removed">{{ summary.removed }} removed</span>
+    <span class="summary_chip">{{ summary.unchanged }} unchanged</span>
+    {% if only_changed %}
+    <a class="button" href="{{ compare_url }}">Show all</a>
+    {% else %}
+    <a class="button" href="{{ compare_url }}?only_changed=1">Show only changed</a>
+    {% endif %}
+</div>
 
-        if (!next_anchor) {
-            next_anchor = diff_anchors[0];
-        }
-        
-        next_anchor.scrollIntoView({block: "center", behavior: "smooth"});
-        next_anchor.classList.add("target")
-        history.replaceState(undefined, undefined, '#' + next_anchor.id);
-    }
-
-</script>
-<div class="floating_div">
-    <a class="button" onclick="gotoNextAnchor(true)"><i class="fa fa-arrow-up"></i></a>
-    <div style="text-align: center;">{{diff_count}}<i class="fa fa-plus-minus"></i></div>
-    <a class="button" onclick="gotoNextAnchor(false)"><i class="fa fa-arrow-down"></i></a>
+{% if diff_anchors %}
+{% set last_change = diff_count - 1 %}
+<div class="floating_div diff_nav">
+    <details>
+        <summary>{{ diff_count }} change{% if diff_count != 1 %}s{% endif %}</summary>
+        <ol>
+            {% for anchor in diff_anchors %}
+            <li><a href="#{{ anchor.id }}">{{ anchor.label }}</a></li>
+            {% endfor %}
+        </ol>
+    </details>
+    <nav class="diff_nav_buttons" aria-label="Change navigation">
+        <span class="diff_nav_pair diff_nav_pair_default">
+            <a class="button" href="#change_{{ last_change }}" title="Previous change" aria-label="Previous change"><i class="fa fa-arrow-up" aria-hidden="true"></i></a>
+            <a class="button" href="#change_0" title="Next change" aria-label="Next change"><i class="fa fa-arrow-down" aria-hidden="true"></i></a>
+        </span>
+        {% for anchor in diff_anchors %}
+        {% set prev_index = (anchor.index - 1) % diff_count %}
+        {% set next_index = (anchor.index + 1) % diff_count %}
+        <span class="diff_nav_pair" data-change="{{ anchor.index }}">
+            <a class="button" href="#change_{{ prev_index }}" title="Previous change" aria-label="Previous change"><i class="fa fa-arrow-up" aria-hidden="true"></i></a>
+            <a class="button" href="#change_{{ next_index }}" title="Next change" aria-label="Next change"><i class="fa fa-arrow-down" aria-hidden="true"></i></a>
+        </span>
+        {% endfor %}
+    </nav>
 </div>
 {% endif %}
 
-<div class="container_nav">
-    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc1.doc_number) }}"><i class="fa fa-list"></i> {{doc1.nf_name}}</a>
-</div>
+{% if not test_pairs %}
+<p>No test cases to show for this selection.</p>
+{% endif %}
+
 <div class="container_list_vertical">
 {% for pair in test_pairs %}
     <div class="container_list">
-            {{ test_builder.build(pair[0], doc=doc1, spec_butler=spec_butler) }}
-            <div class="button" style="position: absolute; margin-top: 40px;"><a href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc2.doc_id, doc_id2=doc1.doc_id) }}#{{pair[1].section_nr}}" ><i class="fa-solid fa-repeat"></i></a></div>
-            {{ test_builder.build(pair[1], doc=doc2, spec_butler=spec_butler) }}
+            {{ test_builder.build(pair[0], doc=doc1, spec_butler=spec_butler, id_suffix=("" if pair[0].test_id else doc1.doc_id)) }}
+            <div class="button" style="position: absolute; margin-top: 40px;"><a href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc2.doc_id, doc_id2=doc1.doc_id) }}#{{ pair[0].section_nr }}{% if not pair[0].test_id %}-{{ doc1.doc_id }}{% endif %}" title="Swap document versions"><i class="fa-solid fa-repeat"></i></a></div>
+            {{ test_builder.build(pair[1], doc=doc2, spec_butler=spec_butler, id_suffix=(doc2.doc_id if pair[1].test_id else doc2.doc_id ~ "-missing")) }}
     </div>
 {% endfor %}
 </div>

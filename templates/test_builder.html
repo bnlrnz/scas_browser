@@ -1,9 +1,9 @@
-{% macro build(test, doc, spec_butler) %}
+{% macro build(test, doc, spec_butler, id_suffix="") %}
 {% autoescape false %}
-<div class="test_case" id="{{test.section_nr}}">
+<div class="test_case" id="{{test.section_nr}}{% if id_suffix %}-{{id_suffix}}{% endif %}">
     <table>
         <tr>
-            <td><h3>{{ test.section_nr }} {{ test.section_title }}</h3></td>
+            <td><h3>{{ test.section_nr_display or test.section_nr }} {{ test.section_title }}</h3></td>
             <td style="text-align:right;"><a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a> &rarr; <span class="current_version">{{doc.version}}</span></td>
         </tr>
         {% if test.test_id != "" %}
@@ -13,8 +13,8 @@
                     {% if key != 0 %} <span>&rarr;</span> {% endif %}
                     {% for scas_doc in docs_chunk %}
                         {% if scas_doc != doc.doc_id %}
-                           <a target="_blank" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=scas_doc) }}#{{test.section_nr}}" class="button">{{ scas_doc }}</a>
-                           <a target="_blank" href="{{ url_for('scas_tests_compare', doc_num=doc.doc_number, doc_id1=doc.doc_id, doc_id2=scas_doc) }}#{{test.section_nr}}" class="button"><i class="fa-solid fa-code-compare"></i></span></a>&nbsp;
+                           <a target="_blank" rel="noopener noreferrer" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=scas_doc) }}#{{test.section_nr}}" class="button">{{ scas_doc }}</a>
+                           <a target="_blank" rel="noopener noreferrer" href="{{ url_for('scas_tests_compare', doc_num=doc.doc_number, doc_id1=doc.doc_id, doc_id2=scas_doc) }}#{{test.section_nr}}" class="button"><i class="fa-solid fa-code-compare"></i></a>&nbsp;
                         {% else %}
                             <span class="current_version" style="background-color: aquamarine;">&nbsp{{ scas_doc }}</span>
                         {% endif %}
@@ -67,7 +67,7 @@
             <td class="td_second">{{ test.evidence_for }}</td>
         </tr>
         <tr>
-            <td><a class="button" target="_blank" href="{{spec_butler}}?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a></td>
+            <td>{% if spec_butler %}<a class="button" target="_blank" rel="noopener noreferrer" href="{{spec_butler}}?search_input={{doc.doc_number}}"><i class="fa fa-file"></i> PDFs</a>{% endif %}</td>
             <td colspan="2" style="text-align: right;">{{test.test_id}}</td>
         </tr>
     </table>

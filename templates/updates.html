@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Updates - SCAS Browser{% endblock %}
+
+{% block content %}
+<div class="container_nav">
+    <a class="button" href="{{ url_for('index') }}"><i class="fa fa-home"></i> Home</a> &rarr;
+    <span class="current_version">Updates</span>
+</div>
+
+<div class="page_header">
+    <h1>Update Log</h1>
+    <span class="muted">Latest 100 entries</span>
+</div>
+
+<div class="update_log">
+    {% for update in update_log %}
+    <p>{{ update }}</p>
+    {% else %}
+    <p>No update log available.</p>
+    {% endfor %}
+</div>
+{% endblock %}

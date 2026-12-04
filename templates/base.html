@@ -1,10 +1,19 @@
-<html>
+<!doctype html>
+<html lang="en">
 
 <head>
-    <title>SCAS Browser</title>
-</head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SCAS Browser{% endblock %}</title>
+    {% block head %}{% endblock %}
 
 <style>
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
     table {
         table-layout: fixed;
         border-collapse: collapse;
@@ -55,17 +64,66 @@
     }
 
     .floating_div {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
         position: fixed;
-        width: 60px;
-        height: 80px;
-        bottom: 2%;
-        right: 2%;
-        padding: 5px;
-        border-radius: 15px;
+        bottom: 1rem;
+        right: 1rem;
+        z-index: 10;
+        width: min(24rem, 90vw);
+        max-height: 60vh;
+        overflow: auto;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.75rem;
         background-color: aquamarine;
+        box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.2);
+    }
+
+    .floating_div summary {
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .floating_div ol {
+        margin: 0.5rem 0 0;
+        padding-left: 1.25rem;
+    }
+
+    .floating_div li {
+        margin: 0.2rem 0;
+    }
+
+    .diff_nav {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .diff_nav details {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .diff_nav_buttons {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 0.25rem;
+        margin-left: auto;
+    }
+
+    .diff_nav_buttons .button {
+        margin: 0;
+    }
+
+    .diff_nav_pair {
+        display: none;
+        gap: 0.25rem;
+    }
+
+    .diff_nav_pair_default {
+        display: flex;
+    }
+
+    body:has(div[id^="change_"]:target) .diff_nav_pair_default {
+        display: none;
     }
 
     .container_list_vertical {
@@ -74,11 +132,16 @@
     }
 
     .test_case {
+        position: relative;
         outline: 2px dotted darkcyan;
         padding-left: 0.5em;
         padding-right: 0.5em;
         margin: 0.5em;
         flex: 1;
+    }
+
+    div[id^="change_"] {
+        position: relative;
     }
 
     .diff {
@@ -123,58 +186,29 @@
         text-decoration: underline;
     }
 
-    .target {
-        -webkit-animation: target-fade 10s;
-        -moz-animation: target-fade 10s;
-        -o-animation: target-fade 10s;
-        animation: target-fade 10s;
+    .test_case:target,
+    div[id^="change_"]:target {
+        scroll-margin-top: 40vh;
+        scroll-margin-bottom: 10vh;
     }
 
-    @-webkit-keyframes target-fade {
-        from {
-            outline: orangered dotted 5px;
-            outline-offset: 1em;
-        }
-
-        to {
-            outline: transparent dotted 5px;
-            outline-offset: 1em;
-        }
-    }
-
-    @-moz-keyframes target-fade {
-        from {
-            outline: orangered dotted 5px;
-            outline-offset: 1em;
-        }
-
-        to {
-            outline: transparent dotted 5px;
-            outline-offset: 1em;
-        }
-    }
-
-    @-o-keyframes target-fade {
-        from {
-            outline: orangered dotted 5px;
-            outline-offset: 1em;
-        }
-
-        to {
-            outline: transparent dotted 5px;
-            outline-offset: 1em;
-        }
+    .test_case:target::after,
+    div[id^="change_"]:target::after {
+        content: "";
+        position: absolute;
+        inset: -1em;
+        border: 5px dotted orangered;
+        pointer-events: none;
+        animation: target-fade 10s forwards;
     }
 
     @keyframes target-fade {
         from {
-            outline: orangered dotted 5px;
-            outline-offset: 1em;
+            opacity: 1;
         }
 
         to {
-            outline: transparent dotted 5px;
-            outline-offset: 1em;
+            opacity: 0;
         }
     }
 
@@ -260,11 +294,162 @@
         overflow-y: auto;
         min-height: 10%;
     }
+
+    .update_log p {
+        margin: 0.15em 0;
+        font-family: monospace;
+        font-size: 0.85em;
+        white-space: pre-wrap;
+    }
+
+    body {
+        margin: 1rem;
+        font-family: system-ui, sans-serif;
+    }
+
+    .page_header,
+    .header_actions,
+    .search_form,
+    .compare_picker,
+    .change_summary,
+    .release_chips {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .page_header {
+        justify-content: space-between;
+    }
+
+    .page_header h1,
+    .release_section h2 {
+        margin: 0.3em 0;
+    }
+
+    .muted {
+        color: #555;
+        font-weight: normal;
+    }
+
+    .search_form,
+    .compare_picker {
+        margin: 0.75rem 0;
+    }
+
+    .search_form input,
+    .compare_picker select {
+        padding: 0.35rem;
+        font: inherit;
+    }
+
+    .matrix_wrap {
+        overflow-x: auto;
+        margin: 1rem 0;
+    }
+
+    .document_matrix {
+        table-layout: auto;
+        min-width: 52rem;
+    }
+
+    .document_matrix th,
+    .document_matrix td,
+    .edition_table th,
+    .edition_table td,
+    .results_table th,
+    .results_table td {
+        vertical-align: top;
+    }
+
+    .document_matrix thead th {
+        position: sticky;
+        top: 0;
+        background: white;
+        border-bottom: 2px solid #999;
+    }
+
+    .edition_count {
+        margin-left: 0.25rem;
+        color: #555;
+        font-size: 0.85em;
+        white-space: nowrap;
+    }
+
+    .release_section {
+        margin: 1.25rem 0;
+    }
+
+    .edition_table,
+    .results_table {
+        table-layout: auto;
+    }
+
+    .mobile_docs {
+        display: none;
+    }
+
+    .family_details {
+        border-bottom: 1px solid #ccc;
+        padding: 0.4rem 0;
+    }
+
+    .family_details summary {
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        font-weight: bold;
+    }
+
+    .release_chips {
+        margin-top: 0.5rem;
+        align-items: flex-start;
+    }
+
+    .change_summary {
+        margin: 0.75rem 0;
+    }
+
+    .summary_chip {
+        border-radius: 999px;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.9em;
+        background: #eee;
+    }
+
+    .summary_chip_changed {
+        background: antiquewhite;
+    }
+
+    .summary_chip_added {
+        background: lightgreen;
+    }
+
+    .summary_chip_removed {
+        background: lightpink;
+    }
+
+    @media (max-width: 800px) {
+        .matrix_wrap {
+            display: none;
+        }
+
+        .mobile_docs {
+            display: block;
+        }
+
+        .page_header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
 </style>
 
-<link rel="shortcut icon" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
-<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/js/all.min.js"></script>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}">
+</head>
 
 <body>
     <div class="container">

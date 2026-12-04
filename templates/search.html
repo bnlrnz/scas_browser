@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Search tests - SCAS Browser{% endblock %}
+
+{% block content %}
+<div class="container_nav">
+    <a class="button" href="{{ url_for('index') }}"><i class="fa fa-home"></i> Home</a> &rarr;
+    <span class="current_version">Search tests</span>
+</div>
+
+<h1>Search test cases</h1>
+
+<form class="search_form" method="get" action="{{ url_for('search') }}">
+    <label for="test-search">Test name, section title, or requirement</label>
+    <input id="test-search" name="q" value="{{ query }}" placeholder="e.g. integrity protection">
+    <label for="release-filter">Release</label>
+    <select id="release-filter" name="release">
+        <option value="">All releases</option>
+        {% for release in releases %}
+        <option value="{{ release }}"{% if selected_release == (release|string) %} selected{% endif %}>{{ 'Other' if release == 0 else 'Rel ' ~ release }}</option>
+        {% endfor %}
+    </select>
+    <button class="button" type="submit">Search</button>
+    {% if query or selected_release %}
+    <a class="button" href="{{ url_for('search') }}">Clear</a>
+    {% endif %}
+</form>
+
+{% if query %}
+<p class="muted">{{ results|length }} result{% if results|length != 1 %}s{% endif %} for “{{ query }}”{% if results|length == 200 %} (limited to 200){% endif %}</p>
+{% endif %}
+
+{% if results %}
+<table class="results_table">
+    <thead>
+        <tr>
+            <th>Document</th>
+            <th>Section</th>
+            <th>Test case</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for result in results %}
+        <tr>
+            <td><a href="{{ url_for('scas_tests', doc_num=result.doc_number, doc_id=result.doc_id) }}#{{ result.section_nr }}">{{ result.nf_name }} {{ result.version }}</a></td>
+            <td>{{ result.section_nr }}</td>
+            <td>
+                <a href="{{ url_for('scas_tests', doc_num=result.doc_number, doc_id=result.doc_id) }}#{{ result.section_nr }}">{{ result.section_title }}</a>
+                {% if result.test_name %}<br><span class="muted">{{ result.test_name }}</span>{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% elif query %}
+<p>No test cases match this search.</p>
+{% endif %}
+{% endblock %}

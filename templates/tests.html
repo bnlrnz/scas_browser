@@ -1,10 +1,23 @@
 {% extends 'base.html' %}
 {% import 'test_builder.html' as test_builder %}
 
+{% block title %}{{ doc.nf_name }} {{ doc.version }} - SCAS Browser{% endblock %}
+
 {% block content %}
 <div class="container_nav">
-    <a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a>
+    <a class="button" href="{{ url_for('index') }}"><i class="fa fa-home"></i> Home</a> &rarr;
+    <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{ doc.nf_name }}</a>
 </div>
+
+<div class="page_header">
+    <h1>{{ doc.nf_name }} <span class="muted">{{ doc.version }}</span></h1>
+    <div class="header_actions">
+        <a class="button" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id, format='csv') }}"><i class="fa fa-file-csv"></i> CSV</a>
+        <a class="button" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id, format='json') }}"><i class="fa fa-file-code"></i> JSON</a>
+        <a class="button" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id, format='markdown') }}"><i class="fa fa-file-lines"></i> Markdown</a>
+    </div>
+</div>
+
 <div class="container_list_vertical">
 {% for test in tests %}
     {{ test_builder.build(test, doc, spec_butler) }}
