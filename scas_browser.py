@@ -48,8 +48,13 @@ def _configured_path(key, default):
     return path if path.is_absolute() else (SCRIPT_PATH / path).resolve()
 
 
-DATABASE_PATH = _configured_path("Database_Path", SCRIPT_PATH / "scas.db")
-UPDATE_LOG_PATH = _configured_path("Update_Log_Path", SCRIPT_PATH / "update.log")
+DATABASE_PATH = pathlib.Path(
+    os.environ.get("SCAS_DB") or _configured_path("Database_Path", SCRIPT_PATH / "scas.db")
+)
+UPDATE_LOG_PATH = pathlib.Path(
+    os.environ.get("SCAS_UPDATE_LOG")
+    or _configured_path("Update_Log_Path", SCRIPT_PATH / "update.log")
+)
 
 
 @dataclass
