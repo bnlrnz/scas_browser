@@ -186,8 +186,21 @@ def test_compare_change_navigation(client):
     assert b"scroll-behavior: smooth" in response.data
     assert b"Previous change" in response.data
     assert b"Next change" in response.data
-    assert b".test_case:target::after" in response.data
+    assert b'div[id^="change_"]:target::after' in response.data
+    assert b".test_case:target::after" not in response.data
+    assert b".test_case:target," in response.data
     assert b"outline: 2px dotted darkcyan" in response.data
+
+
+def test_initial_compare_does_not_highlight_test_anchor(client):
+    # Compare buttons deep-link to a test case (for example #1.1). That
+    # :target is a test anchor, not a change, so it must not use the red
+    # dotted change highlight.
+    response = client.get("/10000/10000-a00/10000-b00")
+    assert response.status_code == 200
+    assert b'id="1.1"' in response.data
+    assert b".test_case:target::after" not in response.data
+    assert b'div[id^="change_"]:target::after' in response.data
 
 
 def test_compare_summary_picker_and_only_changed(client):

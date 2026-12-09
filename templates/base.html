@@ -267,7 +267,9 @@
         scroll-margin-bottom: 10vh;
     }
 
-    .test_case:target::after,
+    /* Only an actual change anchor gets the change highlight. A test_case
+       target can be an ordinary deep link (for example #1.1 from a compare
+       button) and must not look like a navigated-to change. */
     div[id^="change_"]:target::after {
         content: "";
         position: absolute;
