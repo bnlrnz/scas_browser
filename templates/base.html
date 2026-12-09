@@ -8,6 +8,25 @@
     {% block head %}{% endblock %}
 
 <style>
+    :root {
+        color-scheme: dark;
+        --bg: #121517;
+        --panel: #1b1f22;
+        --text: #e8ecef;
+        --line: #2c3338;
+        --muted: #9ba3aa;
+        --accent: #79c79b;
+        --accent-soft: #193326;
+        --warn: #f0b36a;
+        --warn-soft: #33240f;
+        --bad: #f07a72;
+        --bad-soft: #3a1f1f;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         html {
             scroll-behavior: smooth;
@@ -18,10 +37,20 @@
         table-layout: fixed;
         border-collapse: collapse;
         width: 100%;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .test_case table {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
     }
 
     tr {
-        border-bottom: 1px solid #ccc;
+        border-bottom: 1px solid var(--line);
     }
 
     th,
@@ -29,6 +58,36 @@
         word-wrap: break-word;
         text-align: left;
         padding: 0.5em;
+    }
+
+    th {
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    a {
+        color: var(--accent);
+    }
+
+    a:hover {
+        text-decoration: underline;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.01em;
+    }
+
+    h1 {
+        font-size: 1.6rem;
+    }
+
+    h3 {
+        font-size: 1.05rem;
     }
 
     .td_first {
@@ -72,9 +131,11 @@
         max-height: 60vh;
         overflow: auto;
         padding: 0.5rem 0.75rem;
+        border: 1px solid var(--line);
         border-radius: 0.75rem;
-        background-color: aquamarine;
-        box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.2);
+        background-color: var(--panel);
+        color: var(--text);
+        box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.5);
     }
 
     .floating_div summary {
@@ -138,6 +199,8 @@
         padding-right: 0.5em;
         margin: 0.5em;
         flex: 1;
+        background: var(--panel);
+        border-radius: 8px;
     }
 
     div[id^="change_"] {
@@ -145,15 +208,23 @@
     }
 
     .diff {
-        background-color: antiquewhite;
+        background-color: var(--warn-soft);
     }
 
     .diff-ins {
-        background-color: lightgreen;
+        background-color: var(--accent-soft);
     }
 
     .diff-del {
-        background-color: lightpink;
+        background-color: var(--bad-soft);
+    }
+
+    .diff-ins ins {
+        color: var(--accent);
+    }
+
+    .diff-del del {
+        color: var(--bad);
     }
 
     h3 {
@@ -161,7 +232,8 @@
     }
 
     .current_version {
-        background-color: aquamarine;
+        background-color: var(--accent-soft);
+        color: var(--accent);
         border-radius: 5px;
         padding: 0.2em;
         margin-top: 0.2em;
@@ -170,9 +242,11 @@
     }
 
     .button {
-        background-color: rgb(210, 238, 255);
-        border-radius: 5px;
-        padding: 0.2em;
+        background-color: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.2em 0.5em;
         text-align: center;
         margin-top: 0.2em;
         margin-bottom: 0.2em;
@@ -180,10 +254,11 @@
     }
 
     .button:hover {
-        background-color: lightsteelblue;
-        border-radius: 25px;
-        padding: 0.2em;
-        text-decoration: underline;
+        background-color: var(--accent-soft);
+        border-color: var(--accent);
+        border-radius: 6px;
+        padding: 0.2em 0.5em;
+        text-decoration: none;
     }
 
     .test_case:target,
@@ -230,8 +305,10 @@
 
     /* Dropdown Button */
     .dropdown_button {
-        background-color: rgb(210, 238, 255);
-        border-radius: 5px;
+        background-color: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
         padding: 0.2em;
         margin-top: 0.5em;
     }
@@ -253,20 +330,24 @@
         max-height: max-content;
         left: 100%;
         z-index: 1;
+        border: 1px solid var(--line);
         border-radius: 5px;
+        background: var(--panel);
         overflow: auto;
     }
 
     /* Links inside the dropdown */
     .dropdown_content a {
-        color: black;
+        color: var(--text);
+        padding: 0.2em 0.4em;
         text-decoration: none;
         display: block;
     }
 
     /* Change color of dropdown links on hover */
     .dropdown_content a:hover {
-        background-color: #ddd;
+        background-color: var(--accent-soft);
+        color: var(--accent);
     }
 
     /* Show the dropdown menu on hover */
@@ -277,16 +358,20 @@
 
     /* Change the background color of the dropdown button when the dropdown content is shown */
     .dropdown:hover .dropdown_button {
-        background-color: lightsteelblue;
-        border-radius: 25px;
+        background-color: var(--accent-soft);
+        border-color: var(--accent);
+        border-radius: 6px;
         padding: 0.2em;
-        text-decoration: underline;
+        text-decoration: none;
     }
 
     .container {
         display: flex;
         flex-flow: column;
-        height: 100%;
+        width: min(1040px, calc(100% - 2rem));
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 1rem 0 3rem;
     }
 
     .update_log {
@@ -303,8 +388,10 @@
     }
 
     body {
-        margin: 1rem;
-        font-family: system-ui, sans-serif;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     .page_header,
@@ -329,7 +416,7 @@
     }
 
     .muted {
-        color: #555;
+        color: var(--muted);
         font-weight: normal;
     }
 
@@ -339,8 +426,29 @@
     }
 
     .search_form input,
+    .compare_picker select,
+    select {
+        padding: 0.35rem;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        color: var(--text);
+        font: inherit;
+    }
+
+    .search_form input,
     .compare_picker select {
         padding: 0.35rem;
+    }
+
+    .search_form input:focus,
+    .compare_picker select:focus,
+    select:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .search_form button {
         font: inherit;
     }
 
@@ -366,13 +474,13 @@
     .document_matrix thead th {
         position: sticky;
         top: 0;
-        background: white;
-        border-bottom: 2px solid #999;
+        background: var(--panel);
+        border-bottom: 2px solid var(--line);
     }
 
     .edition_count {
         margin-left: 0.25rem;
-        color: #555;
+        color: var(--muted);
         font-size: 0.85em;
         white-space: nowrap;
     }
@@ -391,7 +499,7 @@
     }
 
     .family_details {
-        border-bottom: 1px solid #ccc;
+        border-bottom: 1px solid var(--line);
         padding: 0.4rem 0;
     }
 
@@ -416,19 +524,26 @@
         border-radius: 999px;
         padding: 0.15rem 0.6rem;
         font-size: 0.9em;
-        background: #eee;
+        background: var(--panel);
+        border: 1px solid var(--line);
     }
 
     .summary_chip_changed {
-        background: antiquewhite;
+        background: var(--warn-soft);
+        border-color: var(--warn);
+        color: var(--warn);
     }
 
     .summary_chip_added {
-        background: lightgreen;
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
     }
 
     .summary_chip_removed {
-        background: lightpink;
+        background: var(--bad-soft);
+        border-color: var(--bad);
+        color: var(--bad);
     }
 
     @media (max-width: 800px) {
