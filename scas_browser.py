@@ -27,9 +27,7 @@ from flask import (
 )
 
 SCRIPT_PATH = pathlib.Path(__file__).resolve().parent
-DATABASE_PATH = SCRIPT_PATH / "scas.db"
 CONFIG_PATH = SCRIPT_PATH / "scas_browser.ini"
-UPDATE_LOG_PATH = SCRIPT_PATH / "update.log"
 
 logging.basicConfig(
     filename="/tmp/scas_browser.log",
@@ -39,6 +37,19 @@ logging.basicConfig(
 
 CONFIG = configparser.ConfigParser()
 CONFIG.read(CONFIG_PATH)
+
+
+def _configured_path(key, default):
+    """Return a config path, resolving relative values against this directory."""
+    value = CONFIG.get("default", key, fallback="").strip()
+    if not value:
+        return default
+    path = pathlib.Path(value).expanduser()
+    return path if path.is_absolute() else (SCRIPT_PATH / path).resolve()
+
+
+DATABASE_PATH = _configured_path("Database_Path", SCRIPT_PATH / "scas.db")
+UPDATE_LOG_PATH = _configured_path("Update_Log_Path", SCRIPT_PATH / "update.log")
 
 
 @dataclass
