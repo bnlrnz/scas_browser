@@ -374,6 +374,17 @@
         padding: 1rem 0 3rem;
     }
 
+    /* The side-by-side comparison needs most of the viewport, not the
+       site's centred 1040px reading column. */
+    body:has(.compare_picker) .container {
+        width: min(2000px, calc(100% - 2rem));
+    }
+
+    body:has(.compare_picker) .test_case {
+        margin-left: 0.25em;
+        margin-right: 0.25em;
+    }
+
     .update_log {
         flex: 1 1 auto;
         overflow-y: auto;
@@ -557,6 +568,10 @@
 
         .page_header {
             align-items: flex-start;
+            flex-direction: column;
+        }
+
+        body:has(.compare_picker) .container_list {
             flex-direction: column;
         }
     }
