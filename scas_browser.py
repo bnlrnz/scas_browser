@@ -10,6 +10,7 @@ import pathlib
 import re
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import NamedTuple
 
 import markdown
@@ -352,6 +353,84 @@ def _latest_update_log():
     except OSError:
         logging.warning("Could not open %s", update_log_path)
     return list(reversed(update_log[-100:]))
+
+
+APP_NAME = "SCAS Browser"
+APP_VERSION_FALLBACK = "1.0.0"
+
+
+def _app_version():
+    """Read the project version from pyproject.toml, with a static fallback."""
+    pyproject_path = SCRIPT_PATH / "pyproject.toml"
+    try:
+        import tomllib
+    except ImportError:
+        return APP_VERSION_FALLBACK
+
+    try:
+        with pyproject_path.open("rb") as pyproject_file:
+            pyproject = tomllib.load(pyproject_file)
+    except (OSError, ValueError):
+        return APP_VERSION_FALLBACK
+
+    version = pyproject.get("project", {}).get("version")
+    if isinstance(version, str) and version.strip():
+        return version.strip()
+    return APP_VERSION_FALLBACK
+
+
+def _iso_mtime(path):
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return None
+    return (
+        datetime.fromtimestamp(mtime, timezone.utc)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def _updated_at():
+    """Return the newest known update time, preferring update.log."""
+    updated_at = _iso_mtime(pathlib.Path(current_app.config["UPDATE_LOG"]))
+    if updated_at is not None:
+        return updated_at
+    return _iso_mtime(pathlib.Path(current_app.config["DATABASE"]))
+
+
+def _database_status():
+    """Read counts from the configured database without modifying it."""
+    database_path = pathlib.Path(current_app.config["DATABASE"])
+    empty_counts = {"documents": 0, "tests": 0, "links": 0}
+    try:
+        connection = sqlite3.connect(
+            f"{database_path.resolve().as_uri()}?mode=ro",
+            uri=True,
+        )
+    except (OSError, sqlite3.Error) as error:
+        return False, f"database unavailable: {error}", empty_counts
+
+    try:
+        documents = connection.execute(
+            "SELECT COUNT(*) FROM doc"
+        ).fetchone()[0]
+        tests = connection.execute(
+            "SELECT COUNT(*) FROM test"
+        ).fetchone()[0]
+        links = connection.execute(
+            "SELECT COUNT(*) FROM test_to_doc"
+        ).fetchone()[0]
+    except sqlite3.Error as error:
+        return False, f"database unreadable: {error}", empty_counts
+    finally:
+        connection.close()
+
+    return True, "database readable", {
+        "documents": documents,
+        "tests": tests,
+        "links": links,
+    }
 
 
 def _safe_filename(value):
@@ -1032,6 +1111,23 @@ def healthz():
     with get_db() as con:
         con.execute("SELECT 1 FROM doc LIMIT 1").fetchone()
     return {"status": "ok"}
+
+
+@app.route("/api/status")
+def api_status():
+    ok, detail, counts = _database_status()
+    return {
+        "name": APP_NAME,
+        "version": _app_version(),
+        "health": {"ok": ok, "detail": detail},
+        "data": {"updated_at": _updated_at(), "counts": counts},
+        "capabilities": [],
+        "links": {
+            "home": "/",
+            "updates": "/updates",
+            "search": "/search",
+        },
+    }
 
 
 @app.route("/favicon.svg")

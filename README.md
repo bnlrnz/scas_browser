@@ -65,6 +65,32 @@ names, and section numbers. Results can be limited to a specific release.
 
 The **Updates** page shows the latest 100 entries from the ingestion log.
 
+### Status API
+
+`GET /api/status` returns a machine-readable manifest for monitoring and
+integration:
+
+```json
+{
+  "name": "SCAS Browser",
+  "version": "1.0.0",
+  "health": {"ok": true, "detail": "database readable"},
+  "data": {
+    "updated_at": "2026-12-10T12:00:00Z",
+    "counts": {"documents": 42, "tests": 900, "links": 1200}
+  },
+  "capabilities": [],
+  "links": {"home": "/", "updates": "/updates", "search": "/search"}
+}
+```
+
+Counts come from the configured database (`doc`, `test`, and `test_to_doc`)
+opened read-only. `updated_at` is the `update.log` modification time, falling
+back to the database modification time. If the database is missing or
+unreadable, the endpoint still returns HTTP 200 with `health.ok` set to
+`false`, a detail message, and zero counts. The application exposes no
+mutating capabilities, so `capabilities` is always empty.
+
 ## How the data is built
 
 The application reads three database tables:
@@ -223,7 +249,8 @@ HTTP requests to that socket. The service is configured to restart
 automatically after a failure.
 
 For monitoring, `/healthz` returns `{"status": "ok"}` when the database is
-readable.
+readable. `/api/status` provides a richer manifest with version, data counts,
+and update time.
 
 ## Notes and limitations
 

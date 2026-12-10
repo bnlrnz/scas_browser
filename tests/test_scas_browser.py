@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime, timezone
 
 import pytest
 
@@ -224,6 +225,62 @@ def test_compare_summary_picker_and_only_changed(client):
     )
     assert picker.status_code == 200
     assert b"Compare" in picker.data
+
+
+def test_status_manifest_shape(client):
+    response = client.get("/api/status")
+    assert response.status_code == 200
+
+    payload = response.get_json()
+    assert payload["name"] == "SCAS Browser"
+    assert isinstance(payload["version"], str) and payload["version"]
+    assert payload["health"]["ok"] is True
+    assert payload["health"]["detail"]
+    assert payload["capabilities"] == []
+    assert payload["links"] == {
+        "home": "/",
+        "updates": "/updates",
+        "search": "/search",
+    }
+
+    updated_at = payload["data"]["updated_at"]
+    assert updated_at
+    assert datetime.fromisoformat(updated_at.replace("Z", "+00:00"))
+
+
+def test_status_database_counts(client):
+    response = client.get("/api/status")
+    assert response.status_code == 200
+    counts = response.get_json()["data"]["counts"]
+    assert counts == {"documents": 4, "tests": 3, "links": 3}
+
+
+def test_status_missing_database_degrades(client, tmp_path):
+    app.config["DATABASE"] = str(tmp_path / "missing.db")
+
+    response = client.get("/api/status")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["health"]["ok"] is False
+    assert payload["health"]["detail"]
+    assert payload["data"]["counts"] == {
+        "documents": 0,
+        "tests": 0,
+        "links": 0,
+    }
+
+
+def test_status_updated_at_falls_back_to_database(client, tmp_path):
+    update_log = tmp_path / "update.log"
+    update_log.unlink()
+
+    response = client.get("/api/status")
+    assert response.status_code == 200
+    updated_at = response.get_json()["data"]["updated_at"]
+    expected = datetime.fromtimestamp(
+        (tmp_path / "scas.db").stat().st_mtime, timezone.utc
+    )
+    assert datetime.fromisoformat(updated_at.replace("Z", "+00:00")) == expected
 
 
 def test_favicon(client):
