@@ -14,7 +14,8 @@
                     {% for scas_doc in docs_chunk %}
                         {% if scas_doc != doc.doc_id %}
                            <a target="_blank" rel="noopener noreferrer" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=scas_doc) }}#{{test.section_nr}}" class="button">{{ scas_doc }}</a>
-                           <a target="_blank" rel="noopener noreferrer" href="{{ url_for('scas_tests_compare', doc_num=doc.doc_number, doc_id1=doc.doc_id, doc_id2=scas_doc) }}#{{test.section_nr}}" class="button"><i class="fa-solid fa-code-compare"></i></a>&nbsp;
+                           {# Compare icon always opens older left / newer right (doc_id order); only the compare view's swap button may reverse it. #}
+                           <a target="_blank" rel="noopener noreferrer" href="{{ url_for('scas_tests_compare', doc_num=doc.doc_number, doc_id1=(doc.doc_id if doc.doc_id < scas_doc else scas_doc), doc_id2=(scas_doc if doc.doc_id < scas_doc else doc.doc_id)) }}#{{test.section_nr}}" class="button"><i class="fa-solid fa-code-compare"></i></a>&nbsp;
                         {% else %}
                             <span class="current_version">&nbsp{{ scas_doc }}</span>
                         {% endif %}

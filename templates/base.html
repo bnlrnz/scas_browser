@@ -192,6 +192,15 @@
         flex-direction: column;
     }
 
+    /* Swap-sides button sits between the two test_case panels; lift it
+       above the right panel (position:relative, z-index:auto) so it is
+       not painted half behind it. */
+    .swap_sides_button {
+        position: absolute;
+        margin-top: 40px;
+        z-index: 2;
+    }
+
     .test_case {
         position: relative;
         outline: 2px dotted darkcyan;

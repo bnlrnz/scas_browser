@@ -227,6 +227,27 @@ def test_compare_summary_picker_and_only_changed(client):
     assert b"Compare" in picker.data
 
 
+def test_compare_icon_always_puts_newer_on_right(client):
+    # From the older document the icon already pointed older -> newer;
+    # from the newer document it must not point newer -> older.
+    for doc_id in ("10000-a00", "10000-b00"):
+        response = client.get(f"/10000/{doc_id}")
+        assert response.status_code == 200
+        assert b'href="/10000/10000-a00/10000-b00#1.1"' in response.data
+        assert b'href="/10000/10000-b00/10000-a00#1.1"' not in response.data
+
+    # Only the compare view's swap button may reverse the sides: a directly
+    # requested reversed comparison is rendered as requested, and its swap
+    # button (in the foreground, above the right panel) links back.
+    reversed_view = client.get("/10000/10000-b00/10000-a00")
+    assert reversed_view.status_code == 200
+    assert "18.0.0 → 17.0.0".encode() in reversed_view.data
+    assert b"swap_sides_button" in reversed_view.data
+    assert b".swap_sides_button" in reversed_view.data
+    assert b"z-index: 2" in reversed_view.data
+    assert b'href="/10000/10000-a00/10000-b00#1.1"' in reversed_view.data
+
+
 def test_status_manifest_shape(client):
     response = client.get("/api/status")
     assert response.status_code == 200

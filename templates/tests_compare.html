@@ -97,7 +97,7 @@
 {% for pair in test_pairs %}
     <div class="container_list">
             {{ test_builder.build(pair[0], doc=doc1, spec_butler=spec_butler, id_suffix=("" if pair[0].test_id else doc1.doc_id)) }}
-            <div class="button" style="position: absolute; margin-top: 40px;"><a href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc2.doc_id, doc_id2=doc1.doc_id) }}#{{ pair[0].section_nr }}{% if not pair[0].test_id %}-{{ doc1.doc_id }}{% endif %}" title="Swap document versions"><i class="fa-solid fa-repeat"></i></a></div>
+            <div class="button swap_sides_button"><a href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc2.doc_id, doc_id2=doc1.doc_id) }}#{{ pair[0].section_nr }}{% if not pair[0].test_id %}-{{ doc1.doc_id }}{% endif %}" title="Swap document versions"><i class="fa-solid fa-repeat"></i></a></div>
             {{ test_builder.build(pair[1], doc=doc2, spec_butler=spec_butler, id_suffix=(doc2.doc_id if pair[1].test_id else doc2.doc_id ~ "-missing")) }}
     </div>
 {% endfor %}
