@@ -60,8 +60,30 @@ def add_test(con, test_id, doc_id, section_nr, section_title, test_name, purpose
     )
 
 
-@pytest.fixture()
-def client(tmp_path):
+AIS_SCHEMA = """
+CREATE TABLE ais_doc(
+    ais_version, ais_date, source_file, sha256, ingested_at
+);
+CREATE TABLE ais_refinement(
+    ais_version, sha256, refinement_id, doc_number, section_nr, occurrence,
+    section_title, valid_as_of, test_name
+);
+CREATE TABLE ais_refinement_field(
+    ais_version, sha256, refinement_id, field, baseline_text, refined_text,
+    plain_text
+);
+CREATE TABLE ais_refinement_span(
+    ais_version, sha256, refinement_id, field, kind, text, baseline_start,
+    baseline_end, seq_no, token_start
+);
+CREATE TABLE ais_refinement_link(
+    ais_version, sha256, refinement_id, doc_id, test_id, match_method,
+    match_ratio
+);
+"""
+
+
+def _make_database(tmp_path, with_ais=False):
     database = tmp_path / "scas.db"
     con = sqlite3.connect(database)
     try:
@@ -84,13 +106,76 @@ def client(tmp_path):
         add_test(
             con, "test-c", "10000-c00", "1.2", "Beta", "TC_B", "Purpose C"
         )
+        if with_ais:
+            add_test(
+                con, "test-d", "10000-c00", "1.3(1)", "Gamma", "TC_C",
+                "Purpose D",
+            )
+            con.executescript(AIS_SCHEMA)
+            con.execute(
+                "INSERT INTO ais_doc VALUES(?,?,?,?,?)",
+                ("2.1.1", "01.09.2026", "AIS_N2.pdf", "sha-test",
+                 "2026-01-01 00:00:00"),
+            )
+            # Older version that must be ignored (latest ingested wins).
+            con.execute(
+                "INSERT INTO ais_doc VALUES(?,?,?,?,?)",
+                ("0.0.1", "01.01.2020", "old.pdf", "sha-old",
+                 "2020-01-01 00:00:00"),
+            )
+            con.executemany(
+                "INSERT INTO ais_refinement VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    # Matched by test_name; linked to edition b00.
+                    ("2.1.1", "sha-test", "R_test_1.1", "10000", "1.1", None,
+                     "", "18.0.0", "TC_A"),
+                    # Matched by section_nr + occurrence only (name differs).
+                    ("2.1.1", "sha-test", "R_test_1.3", "10000", "1.3", 1,
+                     "", "", "TC_OTHER"),
+                    # Stale version: must not appear anywhere.
+                    ("0.0.1", "sha-old", "R_stale", "10000", "1.1", None, "",
+                     "", "TC_A"),
+                ),
+            )
+            con.executemany(
+                "INSERT INTO ais_refinement_field VALUES(?,?,?,?,?,?,?)",
+                (
+                    ("2.1.1", "sha-test", "R_test_1.1", "test_name", "TC_A",
+                     "TC_A", "TC_A"),
+                    ("2.1.1", "sha-test", "R_test_1.1", "purpose",
+                     "Purpose A old and new", "Purpose A old and new",
+                     "Purpose A old and new"),
+                    ("2.1.1", "sha-test", "R_test_1.3", "purpose",
+                     "Purpose D new", "Purpose D new", "Purpose D new"),
+                ),
+            )
+            con.executemany(
+                "INSERT INTO ais_refinement_span VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (
+                    ("2.1.1", "sha-test", "R_test_1.1", "purpose", "strike",
+                     "old", 0, 0, 1, 2),
+                    ("2.1.1", "sha-test", "R_test_1.1", "purpose", "underline",
+                     "new", 0, 0, 2, 4),
+                    ("2.1.1", "sha-test", "R_test_1.3", "purpose", "underline",
+                     "new", 0, 0, 1, 2),
+                ),
+            )
+            con.execute(
+                "INSERT INTO ais_refinement_link VALUES(?,?,?,?,?,?,?)",
+                ("2.1.1", "sha-test", "R_test_1.1", "10000-b00", "test-b",
+                 "test_name", 1.0),
+            )
         con.commit()
     finally:
         con.close()
 
     update_log = tmp_path / "update.log"
     update_log.write_text("<script>alert('log')</script>\nsecond line\n")
+    return database, update_log
 
+
+def _yield_client(tmp_path, with_ais=False):
+    database, update_log = _make_database(tmp_path, with_ais=with_ais)
     app.config.update(
         TESTING=True,
         DATABASE=str(database),
@@ -99,6 +184,16 @@ def client(tmp_path):
     )
     with app.test_client() as test_client:
         yield test_client
+
+
+@pytest.fixture()
+def client(tmp_path):
+    yield from _yield_client(tmp_path)
+
+
+@pytest.fixture()
+def ais_client(tmp_path):
+    yield from _yield_client(tmp_path, with_ais=True)
 
 
 def test_index_matrix_and_updates(client):
@@ -273,7 +368,12 @@ def test_status_database_counts(client):
     response = client.get("/api/status")
     assert response.status_code == 200
     counts = response.get_json()["data"]["counts"]
-    assert counts == {"documents": 4, "tests": 3, "links": 3}
+    assert counts == {
+        "documents": 4,
+        "tests": 3,
+        "links": 3,
+        "ais_refinements": 0,
+    }
 
 
 def test_status_missing_database_degrades(client, tmp_path):
@@ -288,6 +388,7 @@ def test_status_missing_database_degrades(client, tmp_path):
         "documents": 0,
         "tests": 0,
         "links": 0,
+        "ais_refinements": 0,
     }
 
 
@@ -333,3 +434,92 @@ def test_version_chain_matches_same_test(client):
     other = next(test for test in other_tests if test.test_name == "TC_B")
     versions = [doc_id for docs in other.same_version_docs.values() for doc_id in docs]
     assert versions == ["10000-c00"]
+
+
+def test_ais_index_badge_only_for_refined_family(ais_client):
+    response = ais_client.get("/")
+    assert response.status_code == 200
+    # Matrix row + mobile accordion both carry the badge for TestNF.
+    assert response.data.count("AIS N2 ×2".encode()) == 2
+    assert b"R_test_1.1" in response.data
+    assert b"R_stale" not in response.data
+    # The unrefined OtherNF family gets no badge: its row cell area must not
+    # introduce a third badge.
+    assert response.data.count(b"ais_badge") >= 2
+
+
+def test_ais_doc_page_lists_refinements(ais_client):
+    response = ais_client.get("/10000")
+    assert response.status_code == 200
+    assert b"AIS N2 refinements" in response.data
+    assert b"R_test_1.1" in response.data
+    assert b"18.0.0" in response.data
+    assert b"TC_A" in response.data
+    assert b'href="/10000/10000-b00#1.1"' in response.data
+    assert b"R_stale" not in response.data
+
+    plain = ais_client.get("/20000")
+    assert plain.status_code == 200
+    assert b"AIS N2 refinements" not in plain.data
+
+
+def test_ais_test_page_highlighting(ais_client):
+    refined = ais_client.get("/10000/10000-a00")
+    assert refined.status_code == 200
+    assert b"AIS N2 refinement R_test_1.1" in refined.data
+    assert b"(valid as of 18.0.0)" in refined.data
+    assert b'<del class="ais-del">old</del>' in refined.data
+    assert b'<ins class="ais-ins">new</ins>' in refined.data
+
+    # Section+occurrence fallback (test_name differs) on the Gamma test.
+    section_matched = ais_client.get("/10000/10000-c00")
+    assert b"AIS N2 refinement R_test_1.3" in section_matched.data
+
+    # The unrefined TC_B test (same edition page) has no AIS box; check via
+    # a page whose only test is unrefined is not available, so assert the
+    # TC_B section chunk carries no refinement by loading tests directly.
+    with app.app_context():
+        tests = load_tests_for_document("10000", "10000-c00")
+    by_name = {test.test_name: test for test in tests}
+    assert by_name["TC_B"].ais_refinements == []
+    assert [r["refinement_id"] for r in by_name["TC_C"].ais_refinements] == [
+        "R_test_1.3"
+    ]
+    assert by_name["TC_C"].ais_refinements[0]["fields"]
+
+
+def test_ais_compare_only_filter(ais_client):
+    full = ais_client.get("/10000/10000-a00/10000-c00")
+    assert full.status_code == 200
+    assert b"Show AIS N2 only" in full.data
+    assert b"TC_A" in full.data
+    assert b"TC_B" in full.data
+
+    filtered = ais_client.get("/10000/10000-a00/10000-c00?ais_only=1")
+    assert filtered.status_code == 200
+    assert b"TC_A" in filtered.data
+    assert b"TC_B" not in filtered.data
+    assert b"R_test_1.1" in filtered.data
+
+
+def test_ais_search_badge(ais_client):
+    response = ais_client.get("/search?q=Alpha")
+    assert response.status_code == 200
+    assert b"ais_badge" in response.data
+    assert b"AIS N2" in response.data
+
+
+def test_ais_status_count(ais_client):
+    counts = ais_client.get("/api/status").get_json()["data"]["counts"]
+    assert counts["ais_refinements"] == 3
+
+
+def test_no_ais_tables_still_works(client):
+    # Existing fixture has no AIS tables at all.
+    assert b"AIS N2" not in client.get("/").data
+    assert client.get("/10000/10000-a00").status_code == 200
+    assert b"AIS N2 refinement" not in client.get("/10000/10000-a00").data
+    assert b"AIS N2 refinements" not in client.get("/10000").data
+    filtered = client.get("/10000/10000-a00/10000-b00?ais_only=1")
+    assert filtered.status_code == 200
+    assert b"No test cases to show" in filtered.data

@@ -3,7 +3,7 @@
 <div class="test_case" id="{{test.section_nr}}{% if id_suffix %}-{{id_suffix}}{% endif %}">
     <table>
         <tr>
-            <td><h3>{{ test.section_nr_display or test.section_nr }} {{ test.section_title }}</h3></td>
+            <td><h3>{{ test.section_nr_display or test.section_nr }} {{ test.section_title }}{% if test.ais_refinements %}<span class="ais_badge" title="AIS N2 refinements: {{ test.ais_refinements|map(attribute='refinement_id')|join(', ') }}">AIS N2 ×{{ test.ais_refinements|length }}</span>{% endif %}</h3></td>
             <td style="text-align:right;"><a class="button" href="{{ url_for('index')}}"><i class="fa fa-home"></i> Home</a> &rarr; <a class="button" href="{{ url_for('doc', doc_num=doc.doc_number) }}"><i class="fa fa-list"></i> {{doc.nf_name}}</a> &rarr; <span class="current_version">{{doc.version}}</span></td>
         </tr>
         {% if test.test_id != "" %}
@@ -72,6 +72,14 @@
             <td colspan="2" style="text-align: right;">{{test.test_id}}</td>
         </tr>
     </table>
+    {% for refinement in test.ais_refinements or [] %}
+    <details class="ais_box">
+        <summary>AIS N2 refinement {{ refinement.refinement_id }}{% if refinement.valid_as_of %} (valid as of {{ refinement.valid_as_of }}){% endif %}</summary>
+        {% for field in refinement.fields %}
+        <div class="ais_field"><strong>{{ field.label }}:</strong> {{ field.html }}</div>
+        {% endfor %}
+    </details>
+    {% endfor %}
     {% endif %}
 </div>
 {% endautoescape %}

@@ -42,7 +42,7 @@
     <tbody>
         {% for result in results %}
         <tr>
-            <td><a href="{{ url_for('scas_tests', doc_num=result.doc_number, doc_id=result.doc_id) }}#{{ result.section_nr }}">{{ result.nf_name }} {{ result.version }}</a></td>
+            <td><a href="{{ url_for('scas_tests', doc_num=result.doc_number, doc_id=result.doc_id) }}#{{ result.section_nr }}">{{ result.nf_name }} {{ result.version }}</a>{% if result.ais_refinements %}<a class="ais_badge" href="{{ url_for('doc', doc_num=result.doc_number) }}" title="AIS N2 refinements: {{ result.ais_refinements|join(', ') }}">AIS N2 ×{{ result.ais_refinements|length }}</a>{% endif %}</td>
             <td>{{ result.section_nr }}</td>
             <td>
                 <a href="{{ url_for('scas_tests', doc_num=result.doc_number, doc_id=result.doc_id) }}#{{ result.section_nr }}">{{ result.section_title }}</a>

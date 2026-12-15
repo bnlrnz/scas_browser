@@ -13,6 +13,34 @@
     <span class="muted">{{ docs|length }} edition{% if docs|length != 1 %}s{% endif %}</span>
 </div>
 
+{% if ais_refinements %}
+<section class="release_section ais_section">
+    <h2>AIS N2 refinements</h2>
+    <table class="edition_table">
+        <thead>
+            <tr>
+                <th>Refinement</th>
+                <th>Section</th>
+                <th>Test name</th>
+                <th>Valid as of</th>
+                <th>Test</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for refinement in ais_refinements %}
+            <tr>
+                <td>{{ refinement.refinement_id }}</td>
+                <td>{{ refinement.section_nr }}</td>
+                <td>{{ refinement.test_name }}</td>
+                <td>{{ refinement.valid_as_of or '—' }}</td>
+                <td>{% if refinement.link_doc_id %}<a class="button" href="{{ url_for('scas_tests', doc_num=docs[0].doc_number, doc_id=refinement.link_doc_id) }}#{{ refinement.section_nr }}">Open test</a>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
 {% for section in release_sections %}
 <section class="release_section">
     <h2>{{ section.label }}</h2>

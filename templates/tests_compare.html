@@ -55,9 +55,14 @@
     <span class="summary_chip summary_chip_removed">{{ summary.removed }} removed</span>
     <span class="summary_chip">{{ summary.unchanged }} unchanged</span>
     {% if only_changed %}
-    <a class="button" href="{{ compare_url }}">Show all</a>
+    <a class="button" href="{{ compare_url }}{% if ais_only %}?ais_only=1{% endif %}">Show all</a>
     {% else %}
-    <a class="button" href="{{ compare_url }}?only_changed=1">Show only changed</a>
+    <a class="button" href="{{ compare_url }}?only_changed=1{% if ais_only %}&ais_only=1{% endif %}">Show only changed</a>
+    {% endif %}
+    {% if ais_only %}
+    <a class="button" href="{{ compare_url }}{% if only_changed %}?only_changed=1{% endif %}">Show all</a>
+    {% else %}
+    <a class="button" href="{{ compare_url }}?ais_only=1{% if only_changed %}&only_changed=1{% endif %}">Show AIS N2 only</a>
     {% endif %}
 </div>
 

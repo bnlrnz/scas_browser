@@ -87,6 +87,7 @@ class SCAS_Test:
     # kept separately because a diff may turn it into HTML.
     section_nr_display: str = ""
     same_version_docs: dict[int, list[str]] = field(default_factory=dict)
+    ais_refinements: list = field(default_factory=list)
 
     @staticmethod
     def empty(section_nr="", section_title=""):
@@ -282,6 +283,7 @@ def _family_index(docs):
                 "nf_name": document.nf_name,
                 "documents": [],
                 "release_cells": {},
+                "ais_refinements": [],
             },
         )
         family["documents"].append(document)
@@ -300,6 +302,320 @@ def _family_index(docs):
     return families
 
 
+AIS_FIELD_ORDER = (
+    "test_name",
+    "threat_refs",
+    "req_name",
+    "req_ref",
+    "req_desc",
+    "purpose",
+    "pre_conditions",
+    "exec_steps",
+    "exp_results",
+    "evidence_form",
+    "evidence_for",
+    "preamble",
+)
+
+AIS_FIELD_LABELS = {
+    "test_name": "Test name",
+    "threat_refs": "Threat reference",
+    "req_name": "Requirement name",
+    "req_ref": "Requirement reference",
+    "req_desc": "Requirement description",
+    "purpose": "Test purpose",
+    "pre_conditions": "Pre-conditions",
+    "exec_steps": "Execution steps",
+    "exp_results": "Expected results",
+    "evidence_form": "Evidence format",
+    "evidence_for": "Evidence format",
+    "preamble": "Preamble",
+}
+
+
+def _ais_doc_key(doc_number):
+    """Normalise a doc number for AIS matching.
+
+    The browser stores doc numbers without a dot (``33117``). The AIS
+    extractor may store either that DB form or the dotted form
+    (``33.117``; the prepared live DB uses the latter), so strip dots
+    from both sides instead of comparing raw strings.
+    """
+    return (doc_number or "").replace(".", "").strip()
+
+
+def _ais_table_exists(con, name):
+    try:
+        return (
+            con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                (name,),
+            ).fetchone()
+            is not None
+        )
+    except sqlite3.Error:
+        return False
+
+
+def _ais_latest_version(con):
+    """Return (ais_version, sha256) of the latest ingested AIS, or (None, None)."""
+    if not _ais_table_exists(con, "ais_doc"):
+        # Fall back to whatever version the refinement table carries.
+        if _ais_table_exists(con, "ais_refinement"):
+            try:
+                row = con.execute(
+                    "SELECT ais_version, sha256 FROM ais_refinement "
+                    "ORDER BY ais_version DESC LIMIT 1"
+                ).fetchone()
+            except sqlite3.Error:
+                return None, None
+            return (row[0], row[1]) if row else (None, None)
+        return None, None
+    try:
+        columns = {
+            row[1] for row in con.execute("PRAGMA table_info(ais_doc)").fetchall()
+        }
+        if "ingested_at" in columns:
+            row = con.execute(
+                "SELECT ais_version, sha256 FROM ais_doc "
+                "ORDER BY ingested_at DESC, ais_version DESC LIMIT 1"
+            ).fetchone()
+        else:
+            row = con.execute(
+                "SELECT ais_version, sha256 FROM ais_doc "
+                "ORDER BY ais_version DESC LIMIT 1"
+            ).fetchone()
+    except sqlite3.Error:
+        return None, None
+    return (row[0], row[1]) if row else (None, None)
+
+
+def _ais_rows(con, table, columns, order_by=""):
+    """Rows from an AIS table for the latest version; [] if table absent."""
+    if not _ais_table_exists(con, table):
+        return []
+    version, sha256 = _ais_latest_version(con)
+    sql = f"SELECT {columns} FROM {table}"
+    params = []
+    if version is not None:
+        sql += " WHERE ais_version = ?"
+        params.append(version)
+        if sha256 is not None:
+            # Only filter on sha256 when the table has the column (it does
+            # per contract); guard keeps partial schemas from erroring.
+            cols = {
+                row[1]
+                for row in con.execute(f"PRAGMA table_info({table})").fetchall()
+            }
+            if "sha256" in cols:
+                sql += " AND sha256 = ?"
+                params.append(sha256)
+    if order_by:
+        sql += f" ORDER BY {order_by}"
+    try:
+        return con.execute(sql, params).fetchall()
+    except sqlite3.Error:
+        return []
+
+
+def _ais_by_doc_number(con):
+    """Map normalised doc_number -> refinement dicts (latest AIS version)."""
+    result = {}
+    for row in _ais_rows(
+        con,
+        "ais_refinement",
+        "refinement_id, doc_number, section_nr, occurrence, "
+        "section_title, valid_as_of, test_name",
+        order_by="refinement_id",
+    ):
+        refinement = {
+            "refinement_id": row[0] or "",
+            "doc_number": row[1] or "",
+            "section_nr": row[2] or "",
+            "occurrence": row[3],
+            "section_title": row[4] or "",
+            "valid_as_of": row[5] or "",
+            "test_name": row[6] or "",
+        }
+        result.setdefault(_ais_doc_key(refinement["doc_number"]), []).append(
+            refinement
+        )
+    return result
+
+
+def _ais_refinements_for_doc(con, doc_number):
+    return _ais_by_doc_number(con).get(_ais_doc_key(doc_number), [])
+
+
+def _ais_links(con):
+    """Map refinement_id -> linked doc_id (latest AIS version)."""
+    return {
+        row[0]: row[1]
+        for row in _ais_rows(
+            con, "ais_refinement_link", "refinement_id, doc_id"
+        )
+        if row[0]
+    }
+
+
+def _ais_refinements_with_links(con, doc_number):
+    links = _ais_links(con)
+    refinements = []
+    for refinement in _ais_refinements_for_doc(con, doc_number):
+        item = dict(refinement)
+        item["link_doc_id"] = links.get(refinement["refinement_id"], "") or ""
+        refinements.append(item)
+    return refinements
+
+
+def _parse_section_nr(section_nr):
+    """Split '4.3.3.1.2(3)' into ('4.3.3.1.2', 3); plain values -> (value, None)."""
+    match = re.match(r"^(.*)\((\d+)\)\s*$", section_nr or "")
+    if match:
+        return match.group(1).strip(), int(match.group(2))
+    return (section_nr or "").strip(), None
+
+
+def _ais_section_matches(refinement, section_nr):
+    ref_base, ref_occ = _parse_section_nr(refinement.get("section_nr", ""))
+    if refinement.get("occurrence") is not None:
+        try:
+            ref_occ = int(refinement["occurrence"])
+        except (TypeError, ValueError):
+            pass
+    test_base, test_occ = _parse_section_nr(section_nr)
+    if not ref_base or ref_base != test_base:
+        return False
+    if ref_occ is None and test_occ is None:
+        return True
+    if ref_occ is not None and test_occ is not None:
+        return ref_occ == test_occ
+    # One side carries no occurrence: it denotes the first occurrence.
+    present = ref_occ if ref_occ is not None else test_occ
+    return present == 1
+
+
+def _ais_field_html(plain_text, spans):
+    """Escape plain_text, wrapping span token subsequences in <del>/<ins>."""
+    tokens = (plain_text or "").split()
+    if not tokens:
+        return ""
+    kinds = [None] * len(tokens)
+    for span in spans or []:
+        needle = (span.get("text") or "").split()
+        if not needle or len(needle) > len(tokens):
+            continue
+        candidates = []
+        token_start = span.get("token_start")
+        if isinstance(token_start, int) and 0 <= token_start <= len(tokens) - len(needle):
+            candidates.append(token_start)
+        candidates.extend(range(len(tokens) - len(needle) + 1))
+        for start in candidates:
+            end = start + len(needle)
+            if tokens[start:end] == needle and all(
+                kind is None for kind in kinds[start:end]
+            ):
+                kind = "ais-del" if span.get("kind") == "strike" else "ais-ins"
+                for index in range(start, end):
+                    kinds[index] = kind
+                break
+
+    parts = []
+    index = 0
+    while index < len(tokens):
+        kind = kinds[index]
+        end = index + 1
+        while end < len(tokens) and kinds[end] == kind:
+            end += 1
+        text = html.escape(" ".join(tokens[index:end]))
+        if kind == "ais-del":
+            parts.append(f'<del class="ais-del">{text}</del>')
+        elif kind == "ais-ins":
+            parts.append(f'<ins class="ais-ins">{text}</ins>')
+        else:
+            parts.append(text)
+        index = end
+    return " ".join(parts)
+
+
+def _attach_ais_refinements(con, tests, doc_num):
+    """Populate test.ais_refinements for each test (empty when no AIS data)."""
+    candidates = _ais_refinements_for_doc(con, doc_num)
+    for test in tests:
+        test.ais_refinements = []
+    if not candidates:
+        return
+
+    fields_by_refinement = {}
+    for row in _ais_rows(
+        con,
+        "ais_refinement_field",
+        "refinement_id, field, plain_text",
+    ):
+        fields_by_refinement.setdefault(row[0] or "", {})[row[1] or ""] = row[2] or ""
+
+    spans_by_refinement_field = {}
+    for row in _ais_rows(
+        con,
+        "ais_refinement_span",
+        "refinement_id, field, kind, text, token_start",
+        order_by="seq_no, token_start",
+    ):
+        spans_by_refinement_field.setdefault((row[0] or "", row[1] or ""), []).append(
+            {"kind": row[2] or "", "text": row[3] or "", "token_start": row[4]}
+        )
+
+    for test in tests:
+        test_name_key = _normalised(getattr(test, "test_name", ""))
+        matched = []
+        if test_name_key:
+            matched = [
+                refinement
+                for refinement in candidates
+                if refinement["test_name"]
+                and _normalised(refinement["test_name"]) == test_name_key
+            ]
+        if not matched:
+            matched = [
+                refinement
+                for refinement in candidates
+                if _ais_section_matches(refinement, test.section_nr)
+            ]
+        attached = []
+        for refinement in matched:
+            refinement_id = refinement["refinement_id"]
+            field_map = fields_by_refinement.get(refinement_id, {})
+            field_names = [name for name in AIS_FIELD_ORDER if name in field_map]
+            field_names += [
+                name for name in field_map if name not in AIS_FIELD_ORDER
+            ]
+            fields = []
+            for field_name in field_names:
+                plain_text = field_map.get(field_name) or ""
+                spans = spans_by_refinement_field.get(
+                    (refinement_id, field_name), []
+                )
+                if not plain_text and not spans:
+                    continue
+                fields.append(
+                    {
+                        "field": field_name,
+                        "label": AIS_FIELD_LABELS.get(field_name, field_name),
+                        "html": _ais_field_html(plain_text, spans),
+                    }
+                )
+            attached.append(
+                {
+                    "refinement_id": refinement_id,
+                    "valid_as_of": refinement["valid_as_of"],
+                    "section_nr": refinement["section_nr"],
+                    "test_name": refinement["test_name"],
+                    "fields": fields,
+                }
+            )
+        test.ais_refinements = attached
+
+
 def _document_index(con, query=""):
     docs = _load_documents(con)
     query = (query or "").strip().casefold()
@@ -312,6 +628,12 @@ def _document_index(con, query=""):
         ]
 
     families = _family_index(docs)
+    ais_by_doc = _ais_by_doc_number(con)
+    for family in families.values():
+        family["ais_refinements"] = [
+            refinement["refinement_id"]
+            for refinement in ais_by_doc.get(_ais_doc_key(family["doc_number"]), [])
+        ]
     release_values = sorted(
         {document.release for document in docs},
         key=lambda release: (release == 0, release),
@@ -402,7 +724,7 @@ def _updated_at():
 def _database_status():
     """Read counts from the configured database without modifying it."""
     database_path = pathlib.Path(current_app.config["DATABASE"])
-    empty_counts = {"documents": 0, "tests": 0, "links": 0}
+    empty_counts = {"documents": 0, "tests": 0, "links": 0, "ais_refinements": 0}
     try:
         connection = sqlite3.connect(
             f"{database_path.resolve().as_uri()}?mode=ro",
@@ -421,6 +743,14 @@ def _database_status():
         links = connection.execute(
             "SELECT COUNT(*) FROM test_to_doc"
         ).fetchone()[0]
+        ais_count = 0
+        if connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='ais_refinement'"
+        ).fetchone():
+            ais_count = connection.execute(
+                "SELECT COUNT(*) FROM ais_refinement"
+            ).fetchone()[0]
     except sqlite3.Error as error:
         return False, f"database unreadable: {error}", empty_counts
     finally:
@@ -430,6 +760,7 @@ def _database_status():
         "documents": documents,
         "tests": tests,
         "links": links,
+        "ais_refinements": ais_count,
     }
 
 
@@ -752,6 +1083,8 @@ def tests_from_docid(doc_num, doc_id, family=None):
             test.same_version_docs = _build_version_chain(test, family, doc_id)
             tests.append(test)
 
+        _attach_ais_refinements(con, tests, doc_num)
+
     return tests
 
 
@@ -853,6 +1186,7 @@ def search():
 
             sql += " ORDER BY d.doc_number, d.doc_id, t.section_nr LIMIT 200"
             rows = con.execute(sql, params).fetchall()
+            ais_by_doc = _ais_by_doc_number(con)
             for row in rows:
                 results.append(
                     {
@@ -863,6 +1197,12 @@ def search():
                         "section_nr": row[6],
                         "section_title": row[7],
                         "test_name": row[8],
+                        "ais_refinements": [
+                            refinement["refinement_id"]
+                            for refinement in ais_by_doc.get(
+                                _ais_doc_key(row[1]), []
+                            )
+                        ],
                     }
                 )
 
@@ -879,6 +1219,9 @@ def search():
 def doc(doc_num):
     with get_db() as con:
         docs = _load_documents(con, doc_num)
+        ais_refinements = (
+            _ais_refinements_with_links(con, doc_num) if docs else []
+        )
 
     if not docs:
         abort(404)
@@ -907,6 +1250,7 @@ def doc(doc_num):
         "doc.html",
         docs=docs,
         release_sections=release_sections,
+        ais_refinements=ais_refinements,
     )
 
 
@@ -1064,7 +1408,19 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         "true",
         "yes",
     }
+    ais_only = request.args.get("ais_only", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
     visible_pairs = changed_pairs if only_changed else sorted_pairs
+    if ais_only:
+        visible_pairs = [
+            pair
+            for pair in visible_pairs
+            if getattr(pair[0], "ais_refinements", None)
+            or getattr(pair[1], "ais_refinements", None)
+        ]
 
     export_format = request.args.get("format", "").lower()
     if export_format in EXPORT_FORMATS:
@@ -1077,6 +1433,7 @@ def scas_tests_compare(doc_num, doc_id1, doc_id2):
         test_pairs=visible_pairs,
         summary=summary,
         only_changed=only_changed,
+        ais_only=ais_only,
         diff_count=diff_count,
         diff_anchors=diff_anchors,
         doc1=doc1,

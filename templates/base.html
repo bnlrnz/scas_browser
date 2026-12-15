@@ -568,6 +568,51 @@
         color: var(--bad);
     }
 
+    .ais_badge {
+        border-radius: 999px;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.9em;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        white-space: nowrap;
+        margin-left: 0.35rem;
+        text-decoration: none;
+    }
+
+    a.ais_badge:hover {
+        text-decoration: underline;
+    }
+
+    .ais-del {
+        color: var(--bad);
+        background: var(--bad-soft);
+        text-decoration: line-through;
+    }
+
+    .ais-ins {
+        color: var(--accent);
+        background: var(--accent-soft);
+        text-decoration: underline;
+    }
+
+    .ais_box {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        margin: 0.5em;
+        padding: 0.4em 0.6em;
+        background: var(--accent-soft);
+    }
+
+    .ais_box summary {
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .ais_box .ais_field {
+        margin-top: 0.35em;
+    }
+
     @media (max-width: 800px) {
         .matrix_wrap {
             display: none;

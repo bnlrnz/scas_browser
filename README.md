@@ -65,6 +65,30 @@ names, and section numbers. Results can be limited to a specific release.
 
 The **Updates** page shows the latest 100 entries from the ingestion log.
 
+### AIS N2 refinements
+
+If the database contains the AIS tables produced by
+`scas_doc_processor/ais_extractor.py` (`ais_doc`, `ais_refinement`,
+`ais_refinement_field`, `ais_refinement_span`, `ais_refinement_link`), the
+browser shows AIS N2 refinements for the latest ingested AIS version:
+
+- The home matrix, mobile accordion, and search results show an
+  `AIS N2 ×N` badge next to refined families (tooltip lists the refinement
+  IDs; the badge links to the document page).
+- The document page lists each refinement (ID, section, test name, valid-as-of,
+  and a link to the linked test in the linked edition when one is recorded).
+- Test pages show a badge and an expandable `AIS N2 refinement R_…` box per
+  refined test, with struck-through (`<del>`) and underlined (`<ins>`)
+  passages highlighted from the AIS spans. Tests are matched to refinements
+  by normalised test name first, then by section number (including `(n)`
+  occurrence suffixes), not by test ID.
+- The comparison page has a **Show AIS N2 only** toggle (`?ais_only=1`),
+  analogous to **Show only changed**; export formats are unchanged.
+
+Older databases without the AIS tables work unchanged: no badges or AIS
+sections are shown, and `/api/status` reports `"ais_refinements": 0` in
+`data.counts`.
+
 ### Status API
 
 `GET /api/status` returns a machine-readable manifest for monitoring and
@@ -77,7 +101,7 @@ integration:
   "health": {"ok": true, "detail": "database readable"},
   "data": {
     "updated_at": "2026-12-10T12:00:00Z",
-    "counts": {"documents": 42, "tests": 900, "links": 1200}
+    "counts": {"documents": 42, "tests": 900, "links": 1200, "ais_refinements": 21}
   },
   "capabilities": [],
   "links": {"home": "/", "updates": "/updates", "search": "/search"}
