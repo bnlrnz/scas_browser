@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="page_header">
-    <h1>SCAS Documents</h1>
+    <h1><img class="page_title_icon" src="{{ url_for('static', filename='favicon.svg') }}" alt="" aria-hidden="true">SCAS Documents</h1>
     <div class="header_actions">
         <a class="button" href="{{ url_for('search') }}"><i class="fa fa-magnifying-glass"></i> Search tests</a>
         <a class="button" href="{{ url_for('updates') }}"><i class="fa fa-clock-rotate-left"></i> Updates</a>

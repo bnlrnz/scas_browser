@@ -23,7 +23,7 @@
 </div>
 
 <div class="page_header">
-    <h1>Compare <span class="muted">{{ doc1.version }} → {{ doc2.version }}</span></h1>
+    <h1><img class="page_title_icon" src="{{ url_for('static', filename='favicon.svg') }}" alt="" aria-hidden="true">Compare <span class="muted">{{ doc1.version }} → {{ doc2.version }}</span></h1>
     <div class="header_actions">
         <a class="button" href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc1.doc_id, doc_id2=doc2.doc_id, format='csv') }}{{ export_suffix }}"><i class="fa fa-file-csv"></i> CSV</a>
         <a class="button" href="{{ url_for('scas_tests_compare', doc_num=doc1.doc_number, doc_id1=doc1.doc_id, doc_id2=doc2.doc_id, format='json') }}{{ export_suffix }}"><i class="fa fa-file-code"></i> JSON</a>

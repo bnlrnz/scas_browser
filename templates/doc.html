@@ -9,7 +9,7 @@
 </div>
 
 <div class="page_header">
-    <h1>{{ docs[0].nf_name }} <span class="muted">{{ docs[0].doc_number }}</span></h1>
+    <h1><img class="page_title_icon" src="{{ url_for('static', filename='favicon.svg') }}" alt="" aria-hidden="true">{{ docs[0].nf_name }} <span class="muted">{{ docs[0].doc_number }}</span></h1>
     <span class="muted">{{ docs|length }} edition{% if docs|length != 1 %}s{% endif %}</span>
 </div>
 

@@ -10,7 +10,7 @@
 </div>
 
 <div class="page_header">
-    <h1>{{ doc.nf_name }} <span class="muted">{{ doc.version }}</span></h1>
+    <h1><img class="page_title_icon" src="{{ url_for('static', filename='favicon.svg') }}" alt="" aria-hidden="true">{{ doc.nf_name }} <span class="muted">{{ doc.version }}</span></h1>
     <div class="header_actions">
         <a class="button" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id, format='csv') }}"><i class="fa fa-file-csv"></i> CSV</a>
         <a class="button" href="{{ url_for('scas_tests', doc_num=doc.doc_number, doc_id=doc.doc_id, format='json') }}"><i class="fa fa-file-code"></i> JSON</a>
