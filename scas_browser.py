@@ -645,8 +645,8 @@ def _document_index(con, query=""):
     family_list = sorted(
         families.values(),
         key=lambda family: (
+            family["doc_number"].casefold(),
             family["nf_name"].casefold(),
-            family["doc_number"],
         ),
     )
     return family_list, release_columns
