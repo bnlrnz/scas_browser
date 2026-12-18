@@ -36,7 +36,7 @@
             {% for family in families %}
             <tr>
                 <td><a href="{{ url_for('doc', doc_num=family.doc_number) }}">{{ family.nf_name }}</a>{% if family.ais_refinements %}<a class="ais_badge" href="{{ url_for('doc', doc_num=family.doc_number) }}" title="AIS N2 refinements: {{ family.ais_refinements|join(', ') }}">AIS N2 ×{{ family.ais_refinements|length }}</a>{% endif %}</td>
-                <td><a href="{{ url_for('doc', doc_num=family.doc_number) }}">{{ family.doc_number }}</a></td>
+                <td><a href="{{ url_for('doc', doc_num=family.doc_number) }}">{{ family.doc_number|spec_number }}</a></td>
                 {% for column in release_columns %}
                 {% set cell = family.release_cells.get(column.value) %}
                 <td>
@@ -60,7 +60,7 @@
     {% for family in families %}
     <details class="family_details">
         <summary>
-            <span>{{ family.nf_name }} <span class="muted">{{ family.doc_number }}</span>{% if family.ais_refinements %}<a class="ais_badge" href="{{ url_for('doc', doc_num=family.doc_number) }}" title="AIS N2 refinements: {{ family.ais_refinements|join(', ') }}">AIS N2 ×{{ family.ais_refinements|length }}</a>{% endif %}</span>
+            <span>{{ family.nf_name }} <span class="muted">{{ family.doc_number|spec_number }}</span>{% if family.ais_refinements %}<a class="ais_badge" href="{{ url_for('doc', doc_num=family.doc_number) }}" title="AIS N2 refinements: {{ family.ais_refinements|join(', ') }}">AIS N2 ×{{ family.ais_refinements|length }}</a>{% endif %}</span>
             <span class="muted">
                 {% for column in release_columns %}
                 {% set cell = family.release_cells.get(column.value) %}

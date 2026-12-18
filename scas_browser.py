@@ -269,8 +269,32 @@ def _load_documents(con, doc_number=None):
     return [_document_from_row(row) for row in rows]
 
 
+def _release_column(release):
+    """Map releases to a matrix/edition column.
+
+    3GPP's current version-controlled releases (17+) get their own column;
+    anything else (including release 0 and old 1/4/5 values) goes to Other.
+    """
+    return release if release >= 17 else 0
+
+
 def _release_label(release):
     return "Other" if release == 0 else f"Rel {release}"
+
+
+SPEC_NUMBER_RE = re.compile(r"^33(\d{3})(.*)$")
+
+
+def _spec_number_display(doc_number):
+    match = SPEC_NUMBER_RE.match(doc_number or "")
+    if match:
+        return f"33.{match.group(1)}{match.group(2)}"
+    return doc_number
+
+
+@app.template_filter("spec_number")
+def spec_number_filter(doc_number):
+    return _spec_number_display(doc_number)
 
 
 def _family_index(docs):
@@ -292,8 +316,11 @@ def _family_index(docs):
         family["documents"].sort(key=lambda document: document.doc_id)
         releases = {}
         for document in family["documents"]:
-            releases.setdefault(document.release, []).append(document)
+            releases.setdefault(_release_column(document.release), []).append(
+                document
+            )
         for release, release_docs in releases.items():
+            release_docs.sort(key=lambda document: document.doc_id)
             family["release_cells"][release] = {
                 "latest": release_docs[-1],
                 "count": len(release_docs),
@@ -635,7 +662,7 @@ def _document_index(con, query=""):
             for refinement in ais_by_doc.get(_ais_doc_key(family["doc_number"]), [])
         ]
     release_values = sorted(
-        {document.release for document in docs},
+        {_release_column(document.release) for document in docs},
         key=lambda release: (release == 0, release),
     )
     release_columns = [
@@ -1228,7 +1255,7 @@ def doc(doc_num):
 
     release_sections = []
     for release in sorted(
-        {document.release for document in docs},
+        {_release_column(document.release) for document in docs},
         key=lambda value: (value == 0, value),
     ):
         release_sections.append(
@@ -1239,7 +1266,7 @@ def doc(doc_num):
                     [
                         document
                         for document in docs
-                        if document.release == release
+                        if _release_column(document.release) == release
                     ],
                     key=lambda document: document.doc_id,
                 ),
