@@ -20,7 +20,6 @@ from flask import (
     abort,
     current_app,
     g,
-    jsonify,
     redirect,
     render_template,
     request,
@@ -1233,27 +1232,6 @@ def search():
                         ],
                     }
                 )
-
-    wants_json = request.args.get("format", "").lower() == "json" or (
-        request.accept_mimetypes["application/json"] > 0
-        and request.accept_mimetypes["application/json"]
-        >= request.accept_mimetypes["text/html"]
-    )
-    if wants_json:
-        payload = []
-        for result in results:
-            item = dict(result)
-            item["url"] = f"/{result['doc_number']}/{result['doc_id']}#{result['section_nr']}"
-            payload.append(item)
-        return jsonify(
-            {
-                "query": query,
-                "release": selected_release,
-                "count": len(payload),
-                "results": payload,
-                "releases": releases,
-            }
-        )
 
     return render_template(
         "search.html",
